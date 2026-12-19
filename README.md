@@ -9,7 +9,7 @@ The mod is under beta stage so you might face some bugs and more features will b
 * [x] Inspect System
 
 ## Special Thanks
-- Bill FLX for Android Project and Source Code Fix
+- Bill FLX for 64bit Android Project and Source Code Fix
 - Tempo Channel for Features
 - mikkoko for CSLDR
 - CSMOE Team for Source Code
