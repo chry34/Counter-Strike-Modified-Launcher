@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 ## Counter-Strike Mobile-oriented Edition
 Here are the source code of engine, server, client (windows and linux only). \
 For Android or iOS launcher, check them in other repo. \
@@ -125,3 +126,7 @@ This repo is licensed under GPLv3 license, check LICENSE file for details.
 * commit a possibe solution \
 
  For non-developers, turn to QQ group 3266216 for more information.
+=======
+# Counter-Strike-Modified-Launcher-
+A recreated modified launcher of Counter Strike 1.6 based on CSMOE Launcher
+>>>>>>> 41ef38ac989d0b334cf1376e3ebae57d823f2b5e
