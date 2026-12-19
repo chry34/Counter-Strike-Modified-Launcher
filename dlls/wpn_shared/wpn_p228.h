@@ -22,6 +22,8 @@ public:
 	void PrimaryAttack() override;
 	void SecondaryAttack() override;
 	void Reload() override;
+	void Inspect() override;
+    virtual int GetInspectTime() override { return 15;}
 	void WeaponIdle() override;
 	BOOL UseDecrement() override {
 #ifdef CLIENT_WEAPONS
@@ -40,6 +42,7 @@ public:
 
 public:
 	int m_iShell;
+    int m_NextInspect;
 
 private:
 	unsigned short m_usFireP228;

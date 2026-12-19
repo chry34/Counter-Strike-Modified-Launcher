@@ -26,7 +26,8 @@ enum g3sg1_e
 	G3SG1_SHOOT,
 	G3SG1_SHOOT2,
 	G3SG1_RELOAD,
-	G3SG1_DRAW
+	G3SG1_DRAW,
+	INSPECT
 };
 
 LINK_ENTITY_TO_CLASS(weapon_g3sg1, CG3SG1)
@@ -187,6 +188,20 @@ void CG3SG1::Reload(void)
 			SecondaryAttack();
 		}
 	}
+}
+
+void CG3SG1::Inspect(void)
+{
+
+    if (!m_fInReload)
+    {
+        if (gpGlobals->time > m_NextInspect)
+        {
+              SendWeaponAnim(INSPECT, UseDecrement() != FALSE);
+            m_NextInspect = gpGlobals->time + GetInspectTime();
+            m_flTimeWeaponIdle = UTIL_WeaponTimeBase() + GetInspectTime();
+        }
+    }
 }
 
 void CG3SG1::WeaponIdle(void)

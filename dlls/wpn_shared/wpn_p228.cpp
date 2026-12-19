@@ -28,7 +28,8 @@ enum p228_e
 	P228_SHOOT3,
 	P228_SHOOT_EMPTY,
 	P228_RELOAD,
-	P228_DRAW
+	P228_DRAW,
+	INSPECT
 };
 
 enum p228_shield_e
@@ -209,6 +210,20 @@ void CP228::Reload(void)
 #endif
 		m_flAccuracy = 0.9;
 	}
+}
+
+void CP228::Inspect(void)
+{
+
+    if (!m_fInReload)
+    {
+        if (gpGlobals->time > m_NextInspect)
+        {
+              SendWeaponAnim(INSPECT, UseDecrement() != FALSE);
+            m_NextInspect = gpGlobals->time + GetInspectTime();
+            m_flTimeWeaponIdle = UTIL_WeaponTimeBase() + GetInspectTime();
+        }
+    }
 }
 
 void CP228::WeaponIdle(void)

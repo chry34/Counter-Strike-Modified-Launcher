@@ -283,6 +283,8 @@ public:
 	virtual CBasePlayerItem *GetWeaponPtr() { return NULL; }
 	virtual float GetMaxSpeed() { return 260.0f; }
 	virtual int iItemSlot() { return 0; }
+    virtual int GetInspectTime() { return 15.0; }
+    virtual void Inspect() {};
 
 public:
 #ifdef CLIENT_DLL
@@ -401,6 +403,8 @@ public:
 	virtual void RetireWeapon();
 	virtual BOOL ShouldWeaponIdle() { return FALSE; }
 	virtual BOOL UseDecrement() { return FALSE; }
+	virtual void Inspect() {};
+    virtual int GetInspectTime() { return 15.0; }
 
 public:
 	BOOL AddPrimaryAmmo(int iCount, char *szName, int iMaxClip, int iMaxCarry);
