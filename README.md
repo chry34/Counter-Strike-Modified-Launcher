@@ -12,7 +12,7 @@ The mod is under beta stage so you might face some bugs and more features will b
 ## Special Thanks
 - Bill FLX for 64bit Android Project and Source Code Fix
 - Tempo Channel for Features
-- mikkoko for CSLDR
+- mikkoko for [CSLDR](https://github.com/mikkokko/csldr)
 - CSMOE Team for Source Code
 
 ## License
