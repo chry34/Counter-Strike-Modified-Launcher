@@ -8,5 +8,11 @@ The mod is under beta stage so you might face some bugs and more features will b
 * [x] Camera Movement
 * [x] Inspect System
 
+## Special Thanks
+- Bill FLX for Android Project and Source Code Fix
+- Tempo Channel for Features
+- mikkoko for CSLDR
+- CSMOE Team for Source Code
+
 ## License
 This repo is licensed under GPLv3 license, check LICENSE file for details.
