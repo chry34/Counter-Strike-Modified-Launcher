@@ -2894,7 +2894,7 @@ void EXT_FUNC ClientCommand(edict_t *pEntity)
 			Host_Say(pEntity, 0);
 		}
 	}
-	else if (FStrEq(pcmd, "Inspect"))
+	else if (FStrEq(pcmd, "inspect"))
     {
         if (gpGlobals->time >= player->m_flLastCommandTime[7])
             {
