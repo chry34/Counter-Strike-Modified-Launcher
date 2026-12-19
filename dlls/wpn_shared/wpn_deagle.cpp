@@ -27,7 +27,8 @@ enum deagle_e
 	DEAGLE_SHOOT2,
 	DEAGLE_SHOOT_EMPTY,
 	DEAGLE_RELOAD,
-	DEAGLE_DRAW
+	DEAGLE_DRAW,
+	INSPECT
 };
 
 LINK_ENTITY_TO_CLASS(weapon_deagle, CDEAGLE)
@@ -205,4 +206,18 @@ void CDEAGLE::WeaponIdle(void)
 
 	if (m_iWeaponState & WPNSTATE_SHIELD_DRAWN)
 		SendWeaponAnim(SHIELDGUN_DRAWN_IDLE, UseDecrement() != FALSE);
+}
+
+void CDEAGLE::Inspect(void)
+{
+
+    if (!m_fInReload)
+    {
+        if (gpGlobals->time > m_NextInspect)
+        {
+              SendWeaponAnim(INSPECT, UseDecrement() != FALSE);
+            m_NextInspect = gpGlobals->time + GetInspectTime();
+            m_flTimeWeaponIdle = UTIL_WeaponTimeBase() + GetInspectTime();
+        }
+    }
 }

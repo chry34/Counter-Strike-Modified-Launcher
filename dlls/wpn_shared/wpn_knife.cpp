@@ -38,7 +38,8 @@ enum knife_e
 	KNIFE_STABHIT,
 	KNIFE_STABMISS,
 	KNIFE_MIDATTACK1HIT,
-	KNIFE_MIDATTACK2HIT
+	KNIFE_MIDATTACK2HIT,
+	INSPECT
 };
 
 enum knife_shield_e
@@ -551,4 +552,18 @@ int CKnife::Stab(int fFirst)
 	}
 
 	return fDidHit;
+}
+
+void CKnife::Inspect(void)
+{
+
+    if (!m_fInReload)
+    {
+        if (gpGlobals->time > m_NextInspect)
+        {
+              SendWeaponAnim(INSPECT, UseDecrement() != FALSE);
+            m_NextInspect = gpGlobals->time + GetInspectTime();
+            m_flTimeWeaponIdle = UTIL_WeaponTimeBase() + GetInspectTime();
+        }
+    }
 }

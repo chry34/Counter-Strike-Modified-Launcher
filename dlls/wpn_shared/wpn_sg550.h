@@ -24,6 +24,8 @@ public:
 	void SecondaryAttack() override;
 	void Reload() override;
 	void WeaponIdle() override;
+	void Inspect() override;
+    virtual int GetInspectTime() override { return 15;}
 	BOOL UseDecrement() override {
 #ifdef CLIENT_WEAPONS
 		return TRUE;
@@ -38,6 +40,7 @@ public:
 
 public:
 	int m_iShell;
+	int m_NextInspect;
 
 private:
 	unsigned short m_usFireSG550;

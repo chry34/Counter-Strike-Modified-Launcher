@@ -27,7 +27,8 @@ enum fiveseven_e
 	FIVESEVEN_SHOOT2,
 	FIVESEVEN_SHOOT_EMPTY,
 	FIVESEVEN_RELOAD,
-	FIVESEVEN_DRAW
+	FIVESEVEN_DRAW,
+	INSPECT
 };
 
 LINK_ENTITY_TO_CLASS(weapon_fiveseven, CFiveSeven)
@@ -213,4 +214,18 @@ void CFiveSeven::WeaponIdle(void)
 		m_flTimeWeaponIdle = UTIL_WeaponTimeBase() + 3.0625;
 		SendWeaponAnim(FIVESEVEN_IDLE, UseDecrement() != FALSE);
 	}
+}
+
+void CFiveSeven::Inspect(void)
+{
+
+    if (!m_fInReload)
+    {
+        if (gpGlobals->time > m_NextInspect)
+        {
+              SendWeaponAnim(INSPECT, UseDecrement() != FALSE);
+            m_NextInspect = gpGlobals->time + GetInspectTime();
+            m_flTimeWeaponIdle = UTIL_WeaponTimeBase() + GetInspectTime();
+        }
+    }
 }

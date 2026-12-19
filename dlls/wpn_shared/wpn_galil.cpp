@@ -27,7 +27,8 @@ enum galil_e
 	GALIL_DRAW,
 	GALIL_SHOOT1,
 	GALIL_SHOOT2,
-	GALIL_SHOOT3
+	GALIL_SHOOT3,
+	INSPECT
 };
 
 LINK_ENTITY_TO_CLASS(weapon_galil, CGalil)
@@ -188,4 +189,18 @@ void CGalil::WeaponIdle(void)
 
 	m_flTimeWeaponIdle = UTIL_WeaponTimeBase() + 20;
 	SendWeaponAnim(GALIL_IDLE1, UseDecrement() != FALSE);
+}
+
+void CGalil::Inspect(void)
+{
+
+    if (!m_fInReload)
+    {
+        if (gpGlobals->time > m_NextInspect)
+        {
+              SendWeaponAnim(INSPECT, UseDecrement() != FALSE);
+            m_NextInspect = gpGlobals->time + GetInspectTime();
+            m_flTimeWeaponIdle = UTIL_WeaponTimeBase() + GetInspectTime();
+        }
+    }
 }

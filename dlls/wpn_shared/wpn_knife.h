@@ -23,6 +23,8 @@ public:
 	int iItemSlot() override { return KNIFE_SLOT; }
 	void PrimaryAttack() override;
 	void SecondaryAttack() override;
+	void Inspect() override;
+    virtual int GetInspectTime() override { return 15;}
 	BOOL UseDecrement() override {
 #ifdef CLIENT_WEAPONS
 		return TRUE;
@@ -39,6 +41,7 @@ public:
 	NOXREF void WeaponAnimation(int iAnimation);
 	int Stab(int fFirst);
 	int Swing(int fFirst);
+	int m_NextInspect;
 
 public:
 	bool ShieldSecondaryFire(int iUpAnim, int iDownAnim);

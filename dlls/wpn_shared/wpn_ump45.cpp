@@ -27,7 +27,8 @@ enum ump45_e
 	UMP45_DRAW,
 	UMP45_SHOOT1,
 	UMP45_SHOOT2,
-	UMP45_SHOOT3
+	UMP45_SHOOT3,
+	INSPECT
 };
 
 LINK_ENTITY_TO_CLASS(weapon_ump45, CUMP45)
@@ -180,4 +181,18 @@ void CUMP45::WeaponIdle(void)
 
 	m_flTimeWeaponIdle = UTIL_WeaponTimeBase() + 20;
 	SendWeaponAnim(UMP45_IDLE1, UseDecrement() != FALSE);
+}
+
+void CUMP45::Inspect(void)
+{
+
+    if (!m_fInReload)
+    {
+        if (gpGlobals->time > m_NextInspect)
+        {
+              SendWeaponAnim(INSPECT, UseDecrement() != FALSE);
+            m_NextInspect = gpGlobals->time + GetInspectTime();
+            m_flTimeWeaponIdle = UTIL_WeaponTimeBase() + GetInspectTime();
+        }
+    }
 }

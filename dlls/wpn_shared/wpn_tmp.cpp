@@ -27,7 +27,8 @@ enum tmp_e
 	TMP_DRAW,
 	TMP_SHOOT1,
 	TMP_SHOOT2,
-	TMP_SHOOT3
+	TMP_SHOOT3,
+	INSPECT
 };
 
 LINK_ENTITY_TO_CLASS(weapon_tmp, CTMP)
@@ -177,4 +178,18 @@ void CTMP::WeaponIdle(void)
 
 	m_flTimeWeaponIdle = UTIL_WeaponTimeBase() + 20;
 	SendWeaponAnim(TMP_IDLE1, UseDecrement() != FALSE);
+}
+
+void CTMP::Inspect(void)
+{
+
+    if (!m_fInReload)
+    {
+        if (gpGlobals->time > m_NextInspect)
+        {
+              SendWeaponAnim(INSPECT, UseDecrement() != FALSE);
+            m_NextInspect = gpGlobals->time + GetInspectTime();
+            m_flTimeWeaponIdle = UTIL_WeaponTimeBase() + GetInspectTime();
+        }
+    }
 }

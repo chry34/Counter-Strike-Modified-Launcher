@@ -26,7 +26,8 @@ enum m249_e
 	M249_SHOOT1,
 	M249_SHOOT2,
 	M249_RELOAD,
-	M249_DRAW
+	M249_DRAW,
+	INSPECT
 };
 
 LINK_ENTITY_TO_CLASS(weapon_m249, CM249)
@@ -185,4 +186,18 @@ void CM249::WeaponIdle(void)
 
 	m_flTimeWeaponIdle = UTIL_WeaponTimeBase() + 20;
 	SendWeaponAnim(M249_IDLE1, UseDecrement() != FALSE);
+}
+
+void CM249::Inspect(void)
+{
+
+    if (!m_fInReload)
+    {
+        if (gpGlobals->time > m_NextInspect)
+        {
+              SendWeaponAnim(INSPECT, UseDecrement() != FALSE);
+            m_NextInspect = gpGlobals->time + GetInspectTime();
+            m_flTimeWeaponIdle = UTIL_WeaponTimeBase() + GetInspectTime();
+        }
+    }
 }
