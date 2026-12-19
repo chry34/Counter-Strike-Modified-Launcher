@@ -23,6 +23,8 @@ public:
 	virtual int iItemSlot() { return C4_SLOT; }
 	virtual void PrimaryAttack();
 	virtual void WeaponIdle();
+	void Inspect() override;
+    virtual int GetInspectTime() override { return 10;}
 	virtual BOOL UseDecrement()
 	{
 #ifdef CLIENT_WEAPONS
@@ -36,6 +38,7 @@ public:
 	bool m_bStartedArming;
 	bool m_bBombPlacedAnimation;
 	float m_fArmedTime;
+	int m_NextInspect;
 
 private:
 	bool m_bHasShield;

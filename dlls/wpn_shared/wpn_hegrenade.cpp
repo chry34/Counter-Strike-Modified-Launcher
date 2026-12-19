@@ -25,7 +25,8 @@ enum hegrenade_e
 	HEGRENADE_IDLE,
 	HEGRENADE_PULLPIN,
 	HEGRENADE_THROW,
-	HEGRENADE_DRAW
+	HEGRENADE_DRAW,
+	INSPECT
 };
 
 LINK_ENTITY_TO_CLASS(weapon_hegrenade, CHEGrenade)
@@ -264,6 +265,21 @@ void CHEGrenade::WeaponIdle(void)
 		m_flTimeWeaponIdle = UTIL_WeaponTimeBase() + RANDOM_FLOAT(10, 15);
 	}
 }
+
+void CHEGrenade::Inspect(void)
+{
+
+    if (!m_fInReload)
+    {
+        if (gpGlobals->time > m_NextInspect)
+        {
+              SendWeaponAnim(INSPECT, UseDecrement() != FALSE);
+            m_NextInspect = gpGlobals->time + GetInspectTime();
+            m_flTimeWeaponIdle = UTIL_WeaponTimeBase() + GetInspectTime();
+        }
+    }
+}
+
 
 BOOL CHEGrenade::CanDeploy(void)
 {

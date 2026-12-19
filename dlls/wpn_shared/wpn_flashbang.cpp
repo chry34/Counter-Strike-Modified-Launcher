@@ -25,7 +25,8 @@ enum flashbang_e
 	FLASHBANG_IDLE,
 	FLASHBANG_PULLPIN,
 	FLASHBANG_THROW,
-	FLASHBANG_DRAW
+	FLASHBANG_DRAW,
+	INSPECT
 };
 
 LINK_ENTITY_TO_CLASS(weapon_flashbang, CFlashbang)
@@ -254,6 +255,20 @@ void CFlashbang::WeaponIdle(void)
 
 		SendWeaponAnim(FLASHBANG_IDLE, UseDecrement() != FALSE);
 	}
+}
+
+void CFlashbang::Inspect(void)
+{
+
+    if (!m_fInReload)
+    {
+        if (gpGlobals->time > m_NextInspect)
+        {
+              SendWeaponAnim(INSPECT, UseDecrement() != FALSE);
+            m_NextInspect = gpGlobals->time + GetInspectTime();
+            m_flTimeWeaponIdle = UTIL_WeaponTimeBase() + GetInspectTime();
+        }
+    }
 }
 
 BOOL CFlashbang::CanDeploy(void)

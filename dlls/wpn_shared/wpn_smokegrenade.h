@@ -23,6 +23,8 @@ public:
 	virtual void PrimaryAttack();
 	virtual void SecondaryAttack();
 	virtual void WeaponIdle();
+	void Inspect() override;
+    virtual int GetInspectTime() override { return 10;}
 	virtual BOOL UseDecrement()
 	{
 #ifdef CLIENT_WEAPONS
@@ -36,6 +38,7 @@ public:
 	bool ShieldSecondaryFire(int iUpAnim, int iDownAnim);
 	void SetPlayerShieldAnim();
 	void ResetPlayerShieldAnim();
+	int m_NextInspect;
 
 public:
 	unsigned short m_usCreateSmoke;
