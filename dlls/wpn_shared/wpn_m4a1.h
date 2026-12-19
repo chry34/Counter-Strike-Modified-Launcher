@@ -26,7 +26,7 @@ public:
 	void Reload() override;
 	void WeaponIdle() override;
 	void Inspect() override;
-    virtual int GetInspectTime() override { return 15;}
+    virtual int GetInspectTime() override { return 10;}
 	BOOL UseDecrement() override {
 #ifdef CLIENT_WEAPONS
 		return TRUE;

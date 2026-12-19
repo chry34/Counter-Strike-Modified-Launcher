@@ -22,7 +22,7 @@ public:
 	void PrimaryAttack() override;
 	void SecondaryAttack() override;
 	void Inspect() override;
-    virtual int GetInspectTime() override { return 15;}
+    virtual int GetInspectTime() override { return 10;}
 	void Reload() override;
 	void WeaponIdle() override;
 	BOOL UseDecrement() override {
