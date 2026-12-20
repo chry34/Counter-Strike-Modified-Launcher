@@ -4105,6 +4105,7 @@ void ClientPrecache()
 {
 	int i;
 
+	PRECACHE_SOUND("misc/tick.wav");
 	PRECACHE_SOUND("weapons/dryfire_pistol.wav");
 	PRECACHE_SOUND("weapons/dryfire_rifle.wav");
 	PRECACHE_SOUND("player/pl_shot1.wav");

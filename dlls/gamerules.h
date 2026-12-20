@@ -463,6 +463,7 @@ public:
 	int m_iIntroRoundTime;				// (From mp_freezetime) - How many seconds long the intro round (when players are frozen) is.
 	float m_fIntroRoundCount;			// The global time when the intro round ends and the real one starts
 							// wrote the original "m_flRoundTime" comment for this variable).
+	int m_iLastFreezeTimeTick;			// Last whole second ticked during freezetime
 	int m_iAccountTerrorist;
 	int m_iAccountCT;
 	int m_iNumTerrorist;				// The number of terrorists on the team (this is generated at the end of a round)

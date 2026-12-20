@@ -575,6 +575,7 @@ CHalfLifeMultiplay::CHalfLifeMultiplay()
 
 	m_fRoundCount = 0;
 	m_fIntroRoundCount = 0;
+	m_iLastFreezeTimeTick = -1;
 
 #ifndef CSTRIKE
 	InstallBotControl();
@@ -1802,6 +1803,7 @@ void CHalfLifeMultiplay::RestartRound()
 
 	m_bFreezePeriod = TRUE;
 	m_bRoundTerminating = false;
+	m_iLastFreezeTimeTick = -1;
 
 	ReadMultiplayCvars(this);
 
@@ -2685,8 +2687,31 @@ bool CHalfLifeMultiplay::CheckWinLimit()
 
 void CHalfLifeMultiplay::CheckFreezePeriodExpired()
 {
-	if (TimeRemaining() > 0)
+	float flRemaining = TimeRemaining();
+	if (flRemaining > 0.0f)
+	{
+		int iRemaining = static_cast<int>(flRemaining);
+		if (flRemaining > static_cast<float>(iRemaining))
+			++iRemaining;
+
+		if (iRemaining != m_iLastFreezeTimeTick)
+		{
+			m_iLastFreezeTimeTick = iRemaining;
+
+			for (int i = 1; i <= gpGlobals->maxClients; ++i)
+			{
+				CBasePlayer *pPlayer = static_cast<CBasePlayer *>(UTIL_PlayerByIndex(i));
+
+				if (pPlayer != NULL && !FNullEnt(pPlayer->pev) && !pPlayer->IsBot())
+				{
+					CLIENT_COMMAND(pPlayer->edict(), "spk misc/tick.wav\n");
+				}
+			}
+		}
 		return;
+	}
+
+	m_iLastFreezeTimeTick = -1;
 
 	// Log this information
 	UTIL_LogPrintf("World triggered \"Round_Start\"\n");
