@@ -37,6 +37,9 @@
 #include "rain.h"
 
 #include "camera.h"
+#include "csldr_fov.h"
+#include "csldr_camera.h"
+#include "csldr_crosshair.h"
 
 #include "cs_wpn/bte_weapons.h"
 
@@ -195,6 +198,9 @@ void CHud :: Init( void )
 #endif
 	cl_shadows   = CVAR_CREATE( "cl_shadows", "1", FCVAR_ARCHIVE );
 	default_fov  = CVAR_CREATE( "default_fov", "90", 0 );
+	CSLDR_FovInit();
+	CSLDR_CameraInit();
+	CSLDR_CrosshairInit();
 	m_pCvarDraw  = CVAR_CREATE( "hud_draw", "1", FCVAR_ARCHIVE );
 	fastsprites  = CVAR_CREATE( "fastsprites", "0", FCVAR_ARCHIVE );
 	cl_gunsmoke  = CVAR_CREATE( "cl_gunsmoke", "0", FCVAR_ARCHIVE );
@@ -590,6 +596,7 @@ int CHud::MsgFunc_SetFOV(const char *pszName,  int iSize, void *pbuf)
 
 	g_lastFOV = newfov;
 	m_iFOV = newfov ? newfov : def_fov;
+	CSLDR_SetFOV( m_iFOV );
 
 	// the clients fov is actually set in the client data update section of the hud
 

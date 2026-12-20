@@ -19,6 +19,7 @@
 #include "hud.h"
 #include "cl_util.h"
 #include "triangleapi.h"
+#include "csldr_fov.h"
 
 #include <string.h>
 #define MAX_LOGO_FRAMES 56
@@ -68,6 +69,8 @@ void CHud::Think(void)
 	{  // only let players adjust up in fov,  and only if they are not overriden by something else
 		m_iFOV = max( default_fov->value, 90.0f );
 	}
+
+	CSLDR_SetFOV( m_iFOV );
 
 }
 

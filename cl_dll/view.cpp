@@ -45,6 +45,9 @@ extern "C"
 #include "com_model.h"
 #include "kbutton.h"
 #include "input.h"
+#include "csldr_fov.h"
+#include "csldr_camera.h"
+#include "csldr_studio_cache.h"
 
 //namespace cl {
 
@@ -112,6 +115,305 @@ cvar_t	*cl_viewmodel;
 cvar_t	*cl_bobup;
 cvar_t	*cl_waterdist;
 cvar_t	*cl_chasedist;
+
+// Ported csldr view cvars
+static cvar_t *viewmodel_fov;
+static cvar_t *r_viewmodel_fov_override;
+static cvar_t *viewmodel_shift;
+static cvar_t *viewmodel_offset_x;
+static cvar_t *viewmodel_offset_y;
+static cvar_t *viewmodel_offset_z;
+
+static cvar_t *cl_bobstyle;
+static cvar_t *cl_bobamt_vert;
+static cvar_t *cl_bobamt_lat;
+static cvar_t *cl_bob_lower_amt;
+static cvar_t *cl_bob_camera;
+
+static cvar_t *cl_rollangle;
+static cvar_t *cl_rollspeed;
+
+static cvar_t *viewmodel_lag_style;
+static cvar_t *viewmodel_lag_scale;
+static cvar_t *viewmodel_lag_speed;
+
+#ifndef M_PI
+#define M_PI 3.14159265358979323846
+#endif
+
+static inline void CSLDR_VectorMA_2(const vec3_t v, float s, vec3_t dst)
+{
+	dst[0] += v[0] * s;
+	dst[1] += v[1] * s;
+	dst[2] -= v[2] * s;
+}
+
+static inline float CSLDR_Map(float value, float low1, float high1, float low2, float high2)
+{
+	return low2 + (value - low1) * (high2 - low2) / (high1 - low1);
+}
+
+static inline float CSLDR_Clamp(float val, float lo, float hi)
+{
+	if (val < lo) return lo;
+	if (val > hi) return hi;
+	return val;
+}
+
+static inline float CSLDR_VectorLength2D(const vec3_t v)
+{
+	return sqrtf(v[0] * v[0] + v[1] * v[1]);
+}
+
+static void CSLDR_AngleLerp(const vec3_t a, const vec3_t b, float t, vec3_t dst)
+{
+	for (int i = 0; i < 3; i++)
+	{
+		float dt = b[i] - a[i];
+		if (dt < -180.0f)
+			dt += 360.0f;
+		else if (dt > 180.0f)
+			dt -= 360.0f;
+		dst[i] = a[i] + t * dt;
+	}
+}
+
+static struct
+{
+	float bobTime;
+	float lastBobTime;
+	float lastSpeed;
+	float vertBob;
+	float horBob;
+} g_csldrBobVars;
+
+static void CSLDR_CalcBob_CSGO(ref_params_t *pparams)
+{
+	float speed = CSLDR_VectorLength2D(pparams->simvel);
+
+	float dt = pparams->time - g_csldrBobVars.lastBobTime;
+	if (dt < 0.0f)
+	{
+		g_csldrBobVars.bobTime = 0.0f;
+		g_csldrBobVars.lastBobTime = pparams->time;
+		dt = 0.0f;
+	}
+
+	float maxSpeedDelta = max(0.0f, dt * 620.0f);
+	speed = CSLDR_Clamp(speed, g_csldrBobVars.lastSpeed - maxSpeedDelta, g_csldrBobVars.lastSpeed + maxSpeedDelta);
+	speed = CSLDR_Clamp(speed, -320.0f, 320.0f);
+	g_csldrBobVars.lastSpeed = speed;
+
+	float lowerAmt = cl_bob_lower_amt->value * (speed * 0.001f);
+	float bobOffset = CSLDR_Map(speed, 0.0f, 320.0f, 0.0f, 1.0f);
+
+	g_csldrBobVars.bobTime += dt * bobOffset;
+	g_csldrBobVars.lastBobTime = pparams->time;
+
+	// scale the bob by 1.25 so CS 1.6's default cl_bobcycle value (0.8) looks right
+	float bobCycle = (((1000.0f - 150.0f) / 3.5f) * 0.001f) * cl_bobcycle->value * 1.25f;
+	if (bobCycle <= 0.0001f)
+	{
+		g_csldrBobVars.vertBob = 0.0f;
+		g_csldrBobVars.horBob = 0.0f;
+		return;
+	}
+
+	float cycle = g_csldrBobVars.bobTime - (int)(g_csldrBobVars.bobTime / bobCycle) * bobCycle;
+	cycle /= bobCycle;
+
+	if (cycle < cl_bobup->value)
+		cycle = (float)M_PI * cycle / cl_bobup->value;
+	else
+		cycle = (float)M_PI + (float)M_PI * (cycle - cl_bobup->value) / (1.0f - cl_bobup->value);
+
+	float bobScale = pparams->onground ? 0.00625f : 0.00125f;
+
+	g_csldrBobVars.vertBob = speed * (bobScale * cl_bobamt_vert->value);
+	g_csldrBobVars.vertBob = g_csldrBobVars.vertBob * 0.3f + g_csldrBobVars.vertBob * 0.7f * sinf(cycle);
+	g_csldrBobVars.vertBob = CSLDR_Clamp(g_csldrBobVars.vertBob - lowerAmt, -8.0f, 4.0f);
+
+	cycle = g_csldrBobVars.bobTime - (int)(g_csldrBobVars.bobTime / bobCycle * 2.0f) * bobCycle * 2.0f;
+	cycle /= bobCycle * 2.0f;
+
+	if (cycle < cl_bobup->value)
+		cycle = (float)M_PI * cycle / cl_bobup->value;
+	else
+		cycle = (float)M_PI + (float)M_PI * (cycle - cl_bobup->value) / (1.0f - cl_bobup->value);
+
+	g_csldrBobVars.horBob = speed * (bobScale * cl_bobamt_lat->value);
+	g_csldrBobVars.horBob = g_csldrBobVars.horBob * 0.3f + g_csldrBobVars.horBob * 0.7f * sinf(cycle);
+	g_csldrBobVars.horBob = CSLDR_Clamp(g_csldrBobVars.horBob, -7.0f, 4.0f);
+}
+
+static void CSLDR_AddBob_CSGO(ref_params_t *pparams, vec3_t origin, vec3_t front, vec3_t side)
+{
+	CSLDR_CalcBob_CSGO(pparams);
+
+	CSLDR_VectorMA_2(front, g_csldrBobVars.vertBob * 0.4f, origin);
+	origin[2] += g_csldrBobVars.vertBob * 0.1f;
+	CSLDR_VectorMA_2(side, g_csldrBobVars.horBob * 0.2f, origin);
+}
+
+static float CSLDR_CalcBob(ref_params_t *pparams)
+{
+	static double bobtime;
+
+	if (cl_bobcycle->value <= 0.0001f)
+		return 0.0f;
+
+	bobtime += pparams->frametime;
+
+	float cycle = (float)(bobtime - (int)(bobtime / cl_bobcycle->value) * cl_bobcycle->value);
+	cycle /= cl_bobcycle->value;
+
+	if (cycle < cl_bobup->value)
+		cycle = (float)M_PI * cycle / cl_bobup->value;
+	else
+		cycle = (float)M_PI + (float)M_PI * (cycle - cl_bobup->value) / (1.0f - cl_bobup->value);
+
+	float bob = CSLDR_VectorLength2D(pparams->simvel) * cl_bob->value;
+	bob = bob * 0.3f + bob * 0.7f * sinf(cycle);
+	return CSLDR_Clamp(bob, -7.0f, 4.0f);
+}
+
+static void CSLDR_AddLag_HL2(ref_params_t *pparams, vec3_t origin, vec3_t front)
+{
+	static vec3_t last_front(0, 0, 0);
+	vec3_t delta_front;
+
+	delta_front[0] = front[0] - last_front[0];
+	delta_front[1] = front[1] - last_front[1];
+	delta_front[2] = front[2] - last_front[2];
+
+	VectorMA(last_front, viewmodel_lag_speed->value * pparams->frametime, delta_front, last_front);
+	CSLDR_VectorMA_2(delta_front, -1.0f * viewmodel_lag_scale->value, origin);
+}
+
+typedef struct
+{
+	bool valid;
+	vec3_t value;
+} csldr_lag_angles_t;
+
+#define CSLDR_STEP_MILLIS 10
+#define CSLDR_ANGLE_BACKUP 128
+
+#define CSLDR_TO_STEP(x) ((int)((x) * CSLDR_STEP_MILLIS))
+#define CSLDR_FROM_STEP(x) ((float)(x) * (1.0f / CSLDR_STEP_MILLIS))
+
+static csldr_lag_angles_t g_csldrLagAngles[CSLDR_ANGLE_BACKUP];
+static int g_csldrLastStep;
+
+static void CSLDR_AddLagAngles(float time, const vec3_t angles)
+{
+	int step = CSLDR_TO_STEP(time);
+
+	if (step < g_csldrLastStep)
+	{
+		memset(g_csldrLagAngles, 0, sizeof(g_csldrLagAngles));
+	}
+	else if (step == g_csldrLastStep)
+	{
+		return;
+	}
+
+	g_csldrLastStep = step;
+
+	int idx = ((step % CSLDR_ANGLE_BACKUP) + CSLDR_ANGLE_BACKUP) % CSLDR_ANGLE_BACKUP;
+	VectorCopy(angles, g_csldrLagAngles[idx].value);
+	g_csldrLagAngles[idx].valid = true;
+}
+
+static bool CSLDR_GetLagAngles(float time, vec3_t dest)
+{
+	int step = CSLDR_TO_STEP(time);
+	int idx = ((step % CSLDR_ANGLE_BACKUP) + CSLDR_ANGLE_BACKUP) % CSLDR_ANGLE_BACKUP;
+
+	csldr_lag_angles_t *angles = &g_csldrLagAngles[idx];
+	if (!angles->valid)
+		return false;
+
+	float step_time = CSLDR_FROM_STEP(step);
+	if (step_time < time)
+	{
+		int nextIdx = (idx + 1) % CSLDR_ANGLE_BACKUP;
+		csldr_lag_angles_t *next_angles = &g_csldrLagAngles[nextIdx];
+		if (!next_angles->valid)
+		{
+			VectorCopy(angles->value, dest);
+		}
+		else
+		{
+			float next_time = CSLDR_FROM_STEP(step + 1);
+			float frac = CSLDR_Map(time, step_time, next_time, 0.0f, 1.0f);
+			CSLDR_AngleLerp(angles->value, next_angles->value, frac, dest);
+		}
+	}
+	else
+	{
+		VectorCopy(angles->value, dest);
+	}
+
+	return true;
+}
+
+static void CSLDR_AddLag_CSS(ref_params_t *pparams, vec3_t origin, const vec3_t angles, const vec3_t front, const vec3_t side, const vec3_t up)
+{
+	CSLDR_AddLagAngles(pparams->time, angles);
+
+	vec3_t prev_angles;
+	if (!CSLDR_GetLagAngles(pparams->time - 0.1f, prev_angles))
+		return;
+
+	vec3_t delta_angles;
+	VectorSubtract(prev_angles, angles, delta_angles);
+	delta_angles[0] = -delta_angles[0];
+	delta_angles[1] = -delta_angles[1];
+	delta_angles[2] = -delta_angles[2];
+
+	vec3_t delta_front;
+	AngleVectors(delta_angles, delta_front, NULL, NULL);
+
+	CSLDR_VectorMA_2(front, (1.0f - delta_front[0]) * viewmodel_lag_scale->value, origin);
+	CSLDR_VectorMA_2(side, (delta_front[1]) * viewmodel_lag_scale->value, origin);
+	CSLDR_VectorMA_2(up, (-delta_front[2]) * viewmodel_lag_scale->value, origin);
+}
+
+static void CSLDR_OffsetViewmodel(cl_entity_t *vm, const vec3_t front, const vec3_t side, const vec3_t up)
+{
+	vec3_t extra_origin(0, 0, 0);
+
+	studio_cache_t *cache = CSLDR_EntityStudioCache(vm);
+	if (cache)
+	{
+		VectorCopy(cache->config.origin, extra_origin);
+	}
+
+	float x = viewmodel_offset_x->value + extra_origin[0];
+	float y = viewmodel_offset_y->value + extra_origin[1];
+	float z = -(viewmodel_offset_z->value + extra_origin[2]);
+
+	if (gHUD.cl_righthand && !gHUD.cl_righthand->value)
+		x = -x;
+
+	if (cache && cache->config.mirror_model)
+		x = -x;
+
+	CSLDR_VectorMA_2(side, x, vm->origin);
+	CSLDR_VectorMA_2(front, y, vm->origin);
+	CSLDR_VectorMA_2(up, z, vm->origin);
+}
+
+static float CSLDR_GetViewmodelFov(void)
+{
+	float baseFov = viewmodel_fov ? viewmodel_fov->value : 90.0f;
+	studio_cache_t *cache = CSLDR_EntityStudioCache(gEngfuncs.GetViewModel());
+	if (cache && cache->config.fov_override > 0.0f)
+		baseFov *= (cache->config.fov_override / 90.0f);
+
+	return CSLDR_Clamp(baseFov * g_csldrFovScale, 1.0f, 179.0f);
+}
 
 // These cvars are not registered (so users can't cheat), so set the ->value field directly
 // Register these cvars in V_Init() if needed for easy tweaking
@@ -968,48 +1270,57 @@ V_CalcBob( pparams, 1.00f, VB_SIN, bobtimes[2], bobForward,	lasttimes[2] ); // f
 
 	// Let the viewmodel shake at about 10% of the amplitude
 	gEngfuncs.V_ApplyShake( view->origin, view->angles, 0.9 );
-	if (cl_csgoviewmode->value)
+
+	int bobStyle = cl_bobstyle ? (int)cl_bobstyle->value : 0;
+	int lagStyle = viewmodel_lag_style ? (int)viewmodel_lag_style->value : 0;
+	int shiftMode = viewmodel_shift ? (int)viewmodel_shift->value : 0;
+
+	if (bobStyle == 0)
 	{
+		if (cl_csgoviewmode->value)
+		{
+			for (i = 0; i < 3; i++)
+			{
+				view->origin[i] += bob * 0.30 * pparams->right[i];
+				view->origin[i] -= bob1 * 0.75 * pparams->forward[i];
+				view->origin[i] -= bob1 * 0.4 * pparams->up[i];
+			}
+		}
+		else
+		{
+			for (i = 0; i < 3; i++)
+			{
+				view->origin[i] += bob * 3 * pparams->forward[i];
+			}
+		}
+		view->origin[2] += bob;
+
 		for (i = 0; i < 3; i++)
 		{
-			view->origin[i] += bob * 0.30 * pparams->right[i];
-			view->origin[i] -= bob1 * 0.75 * pparams->forward[i];
-			view->origin[i] -= bob1 * 0.4* pparams->up[i];
+			view->origin[i] += bobRight * 0.5 * pparams->right[i];
+			view->origin[i] += bobUp * 0.5 * pparams->up[i];
+			view->origin[i] += bobForward * 0.5 * pparams->forward[i];
 		}
-		
+
+		// throw in a little tilt.
+		view->angles[YAW]   -= bob * 20;
+		view->angles[ROLL]  -= bob * 0;
+		view->angles[PITCH] -= bob * 20;
 	}
 	else
 	{
-		for (i = 0; i < 3; i++)
-		{
-			view->origin[i] += bob * 3 * pparams->forward[i];
-		}
+		// undo default camera bob so cl_bob_camera controls it cleanly
+		pparams->vieworg[2] -= bob;
 	}
-view->origin[2] += bob;
 
-    pparams->viewangles[0] += scr_ofsx->value;
+	pparams->viewangles[0] += scr_ofsx->value;
 	pparams->viewangles[1] += scr_ofsy->value;
 	pparams->viewangles[2] += scr_ofsz->value;
 
-for ( i = 0; i < 3; i++ )
-{
-	view->origin[i] += bobRight	* 0.5   * pparams->right[i];
-	view->origin[i] += bobUp	* 0.5  * pparams->up[i];
-	view->origin[i] += bobForward	* 0.5 * pparams->forward[i];
-}
-
-	// throw in a little tilt.
-	view->angles[YAW]   -= bob * 20;
-	view->angles[ROLL]  -= bob * 0;
-	view->angles[PITCH] -= bob * 20;
-
-	// pushing the view origin down off of the same X/Z plane as the ent's origin will give the
-	// gun a very nice 'shifting' effect when the player looks up/down. If there is a problem
-	// with view model distortion, this may be a cause. (SJB).
-
-//view->origin[2] -= 0.5;
-
-	view->origin[2] -= cl_viewmodel->value;
+	if (shiftMode == 0)
+	{
+		view->origin[2] -= cl_viewmodel->value;
+	}
 
 	// fudge position around to keep amount of weapon visible
 	// roughly equal with different FOV
@@ -1029,9 +1340,65 @@ for ( i = 0; i < 3; i++ )
 	{
 		view->origin[2] += 0.5;
 	}
-	if (cl_csgoviewmode->value)
+
+	if (lagStyle == 0 && cl_csgoviewmode->value)
 	{
 		V_CalcViewModelLag(pparams, view->origin, view->angles, lastAngles);
+	}
+
+	if (!pparams->paused)
+	{
+		vec3_t vmFront, vmSide, vmUp;
+		AngleVectors(view->angles, vmFront, vmSide, vmUp);
+
+		// fix the slight difference between view and vm origin
+		view->origin[0] += 1.0f / 32.0f;
+		view->origin[1] += 1.0f / 32.0f;
+		view->origin[2] += 1.0f / 32.0f;
+
+		CSLDR_OffsetViewmodel(view, vmFront, vmSide, vmUp);
+
+		if (shiftMode == 1)
+		{
+			view->origin[2] += 1.0f;
+		}
+		else if (shiftMode == 2)
+		{
+			view->origin[2] += 1.0f;
+			CSLDR_VectorMA_2(vmUp, 1.0f, view->origin);
+		}
+
+		if (bobStyle == 2)
+		{
+			CSLDR_AddBob_CSGO(pparams, view->origin, vmFront, vmSide);
+		}
+		else if (bobStyle == 1)
+		{
+			float csldrBob = CSLDR_CalcBob(pparams);
+			CSLDR_VectorMA_2(vmFront, csldrBob * 0.4f, view->origin);
+
+			view->curstate.angles[0] -= csldrBob * 0.3f;
+			view->curstate.angles[1] -= csldrBob * 0.5f;
+			view->curstate.angles[2] -= csldrBob;
+
+			if (cl_bob_camera && cl_bob_camera->value)
+			{
+				pparams->vieworg[2] += csldrBob;
+				view->origin[2] += csldrBob;
+			}
+		}
+
+		switch (lagStyle)
+		{
+		case 1:
+			CSLDR_AddLag_HL2(pparams, view->origin, vmFront);
+			break;
+		case 2:
+			CSLDR_AddLag_CSS(pparams, view->origin, view->angles, vmFront, vmSide, vmUp);
+			break;
+		}
+
+		CSLDR_CameraApplyMovement(pparams);
 	}
 	// Don't allow viewmodel, if we are in sniper scope
 	if( gHUD.m_iFOV <= 40 )
@@ -2014,6 +2381,18 @@ void DLLEXPORT V_CalcRefdef_CL( struct ref_params_s *pparams )
 void DLLEXPORT V_CalcRefdef( struct ref_params_s *pparams )
 #endif
 {
+	float old_rollangle = 0.0f;
+	float old_rollspeed = 0.0f;
+	bool overrideRoll = (pparams->movevars && cl_rollangle && cl_rollspeed);
+
+	if (overrideRoll)
+	{
+		old_rollangle = pparams->movevars->rollangle;
+		old_rollspeed = pparams->movevars->rollspeed;
+		pparams->movevars->rollangle = cl_rollangle->value;
+		pparams->movevars->rollspeed = cl_rollspeed->value;
+	}
+
 	// intermission / finale rendering
 	if ( pparams->intermission )
 	{
@@ -2035,6 +2414,17 @@ void DLLEXPORT V_CalcRefdef( struct ref_params_s *pparams )
 	{
 		V_CalcNormalRefdef ( pparams );
 	}
+
+	if (overrideRoll)
+	{
+		pparams->movevars->rollangle = old_rollangle;
+		pparams->movevars->rollspeed = old_rollspeed;
+	}
+
+	CSLDR_FovThink();
+
+	if (r_viewmodel_fov_override)
+		r_viewmodel_fov_override->value = CSLDR_GetViewmodelFov();
 }
 
 /*
@@ -2066,7 +2456,32 @@ gEngfuncs.pfnRegisterVariable( "cl_swayscale","-0.2", 0 );
 cl_viewmodel				= gEngfuncs.pfnRegisterVariable( "cl_viewmodel","0.5", 0 );// best default for my experimental gun wag (sjb)
 
 	cl_bobup			= gEngfuncs.pfnRegisterVariable( "cl_bobup","0.5", 0 );
+	cl_bobcycle->flags |= FCVAR_ARCHIVE;
+	cl_bobup->flags |= FCVAR_ARCHIVE;
 	cl_csgoviewmode		= gEngfuncs.pfnRegisterVariable("cl_csgoviewmode", "1", 0);
 	cl_waterdist		= gEngfuncs.pfnRegisterVariable( "cl_waterdist","4", 0 );
 	cl_chasedist		= gEngfuncs.pfnRegisterVariable( "cl_chasedist","112", 0 );
+
+	viewmodel_fov = gEngfuncs.pfnGetCvarPointer( "viewmodel_fov" );
+	if( !viewmodel_fov )
+		viewmodel_fov = gEngfuncs.pfnRegisterVariable( "viewmodel_fov", "90", FCVAR_ARCHIVE );
+	r_viewmodel_fov_override = gEngfuncs.pfnGetCvarPointer( "r_viewmodel_fov_override" );
+
+	viewmodel_shift		= gEngfuncs.pfnRegisterVariable( "viewmodel_shift", "0", FCVAR_ARCHIVE );
+	viewmodel_offset_x	= gEngfuncs.pfnRegisterVariable( "viewmodel_offset_x", "0", FCVAR_ARCHIVE );
+	viewmodel_offset_y	= gEngfuncs.pfnRegisterVariable( "viewmodel_offset_y", "0", FCVAR_ARCHIVE );
+	viewmodel_offset_z	= gEngfuncs.pfnRegisterVariable( "viewmodel_offset_z", "0", FCVAR_ARCHIVE );
+
+	cl_bobstyle			= gEngfuncs.pfnRegisterVariable( "cl_bobstyle", "0", FCVAR_ARCHIVE );
+	cl_bobamt_vert		= gEngfuncs.pfnRegisterVariable( "cl_bobamt_vert", "0.13", FCVAR_ARCHIVE );
+	cl_bobamt_lat		= gEngfuncs.pfnRegisterVariable( "cl_bobamt_lat", "0.32", FCVAR_ARCHIVE );
+	cl_bob_lower_amt	= gEngfuncs.pfnRegisterVariable( "cl_bob_lower_amt", "8", FCVAR_ARCHIVE );
+	cl_bob_camera		= gEngfuncs.pfnRegisterVariable( "cl_bob_camera", "1", FCVAR_ARCHIVE );
+
+	cl_rollangle		= gEngfuncs.pfnRegisterVariable( "cl_rollangle", "0", FCVAR_ARCHIVE );
+	cl_rollspeed		= gEngfuncs.pfnRegisterVariable( "cl_rollspeed", "200", FCVAR_ARCHIVE );
+
+	viewmodel_lag_style	= gEngfuncs.pfnRegisterVariable( "viewmodel_lag_style", "0", FCVAR_ARCHIVE );
+	viewmodel_lag_scale	= gEngfuncs.pfnRegisterVariable( "viewmodel_lag_scale", "1.0", FCVAR_ARCHIVE );
+	viewmodel_lag_speed	= gEngfuncs.pfnRegisterVariable( "viewmodel_lag_speed", "8.0", FCVAR_ARCHIVE );
 }

@@ -33,6 +33,7 @@
 #include "ref_params.h"
 #include "cl_entity.h"
 #include "cdll_exp.h"
+#include "csldr_studio_cache.h"
 
 extern "C"
 {
@@ -195,6 +196,7 @@ void DLLEXPORT HUD_Init( void )
 {
 	InitInput();
 	gHUD.Init();
+	gEngfuncs.pfnAddCommand( "studio_config_flush", CSLDR_StudioConfigFlush_f );
 	//Scheme_Init();
 }
 
@@ -274,6 +276,7 @@ Called by engine every frame that client .dll is loaded
 
 void DLLEXPORT HUD_Frame( double time )
 {
+	CSLDR_UpdateStudioCaches();
 	int extents[4];
 	getAbsExtents(extents[0], extents[1], extents[2], extents[3]);
 	gEngfuncs.VGui_ViewportPaintBackground(extents);

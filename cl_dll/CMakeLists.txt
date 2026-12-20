@@ -154,6 +154,11 @@ set (CLDLL_SOURCES
 	./draw_util.cpp
 	./calcscreen.cpp
 	./input_touch.cpp
+	./csldr_keyvalue.cpp
+	./csldr_studio_cache.cpp
+	./csldr_fov.cpp
+	./csldr_camera.cpp
+	./csldr_crosshair.cpp
 
 	${PLAYERMOVE_SRCS}
 	${HUD_SRCS}

@@ -41,6 +41,7 @@
 #include "pm_defs.h"
 
 #include "com_weapons.h"
+#include "csldr_studio_cache.h"
 
 extern CGameStudioModelRenderer g_StudioRenderer;
 extern engine_studio_api_t IEngineStudio;
@@ -909,25 +910,45 @@ int CStudioModelRenderer::StudioDrawModel(int flags)
 
 	StudioSetUpTransform(0);
 
-	if(m_pCurrentEntity == gEngfuncs.GetViewModel() && (gHUD.cl_righthand->value))
+	bool mirrored = false;
+	float oldRighthand = 0.0f;
+	if (m_pCurrentEntity == gEngfuncs.GetViewModel() && gHUD.cl_righthand)
 	{
-		(*m_protationmatrix)[0][1] *= -1;
-		(*m_protationmatrix)[1][1] *= -1;
-		(*m_protationmatrix)[2][1] *= -1;
+		if (CSLDR_ShouldMirrorViewmodel(m_pCurrentEntity))
+		{
+			oldRighthand = gHUD.cl_righthand->value;
+			gHUD.cl_righthand->value = (float)(!(int)oldRighthand);
+			mirrored = true;
+		}
 
-		//IEngineStudio.StudioSetCullState(true);
+		if (gHUD.cl_righthand->value)
+		{
+			(*m_protationmatrix)[0][1] *= -1;
+			(*m_protationmatrix)[1][1] *= -1;
+			(*m_protationmatrix)[2][1] *= -1;
+
+			//IEngineStudio.StudioSetCullState(true);
+		}
 	}
 
 	if (flags & STUDIO_RENDER)
 	{
 		if (!IEngineStudio.StudioCheckBBox())
+		{
+			if (mirrored)
+				gHUD.cl_righthand->value = oldRighthand;
 			return 0;
+		}
 
 		(*m_pModelsDrawn)++;
 		(*m_pStudioModelCount)++;
 
 		if (m_pStudioHeader->numbodyparts == 0)
+		{
+			if (mirrored)
+				gHUD.cl_righthand->value = oldRighthand;
 			return 1;
+		}
 	}
 
 	if (m_pCurrentEntity->curstate.movetype == MOVETYPE_FOLLOW)
@@ -967,6 +988,9 @@ int CStudioModelRenderer::StudioDrawModel(int flags)
 
 		StudioRenderModel(dir);
 	}
+
+	if (mirrored)
+		gHUD.cl_righthand->value = oldRighthand;
 
 	return 1;
 }

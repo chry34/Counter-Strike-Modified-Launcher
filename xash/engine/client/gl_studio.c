@@ -85,6 +85,8 @@ convar_t			*r_studio_lighting;
 convar_t			*r_studio_sort_textures;
 convar_t			*r_studio_drawelements;
 convar_t			*r_drawviewmodel;
+convar_t			*viewmodel_fov;
+convar_t			*r_viewmodel_fov_override;
 convar_t			*r_customdraw_playermodel;
 convar_t			*cl_himodels;
 cvar_t			r_shadows = { "r_shadows", "0", 0, 0 };	// dead cvar. especially disabled
@@ -149,6 +151,8 @@ void R_StudioInit( void )
 	r_studio_lambert = Cvar_Get( "r_studio_lambert", "2", CVAR_ARCHIVE, "bonelighting lambert value" );
 	r_studio_lerping = Cvar_Get( "r_studio_lerping", "1", CVAR_ARCHIVE, "enables studio animation lerping" );
 	r_drawviewmodel = Cvar_Get( "r_drawviewmodel", "1", 0, "draw firstperson weapon model" );
+	viewmodel_fov = Cvar_Get( "viewmodel_fov", "90", CVAR_ARCHIVE, "firstperson weapon model FOV" );
+	r_viewmodel_fov_override = Cvar_Get( "r_viewmodel_fov_override", "0", 0, "internal computed viewmodel FOV override" );
 	cl_himodels = Cvar_Get( "cl_himodels", "1", CVAR_ARCHIVE, "draw high-resolution player models in multiplayer" );
 	r_studio_lighting = Cvar_Get( "r_studio_lighting", "1", CVAR_ARCHIVE, "studio lighting models ( 0 - normal, 1 - extended, 2 - experimental )" );
 	r_studio_sort_textures = Cvar_Get( "r_studio_sort_textures", "0", CVAR_ARCHIVE, "sort additive and normal textures for right drawing" );
@@ -3759,7 +3763,41 @@ void R_DrawViewModel( void )
 		cl.weaponstarttime = cl.time;
 	RI.currententity->curstate.animtime = cl.weaponstarttime;
 	RI.currententity->curstate.sequence = cl.weaponseq;
-	pStudioDraw->StudioDrawModel( STUDIO_RENDER );
+
+	{
+		float vm_fov = ( r_viewmodel_fov_override && r_viewmodel_fov_override->value > 0.0f )
+			? r_viewmodel_fov_override->value
+			: ( viewmodel_fov ? viewmodel_fov->value : 0.0f );
+		qboolean custom_vm_proj = false;
+
+		if( vm_fov > 0.0f && RI.viewport[3] > 0 )
+		{
+			float aspect = (float)RI.viewport[2] / (float)RI.viewport[3];
+			float fov = 0.75f * tanf( DEG2RAD( bound( 1.0f, vm_fov, 179.0f )) * 0.5f );
+			float zNear = 1.0f;
+			float zFar = 4096.0f;
+			float yMax = zNear * fov;
+			float yMin = -yMax;
+			float xMax = yMax * aspect;
+			float xMin = -xMax;
+			matrix4x4 vm_proj;
+
+			Matrix4x4_CreateProjection( vm_proj, xMax, xMin, yMax, yMin, zNear, zFar );
+			pglMatrixMode( GL_PROJECTION );
+			GL_LoadMatrix( vm_proj );
+			pglMatrixMode( GL_MODELVIEW );
+			custom_vm_proj = true;
+		}
+
+		pStudioDraw->StudioDrawModel( STUDIO_RENDER );
+
+		if( custom_vm_proj )
+		{
+			pglMatrixMode( GL_PROJECTION );
+			GL_LoadMatrix( RI.projectionMatrix );
+			pglMatrixMode( GL_MODELVIEW );
+		}
+	}
 
 	// restore depth range
 	pglDepthRange( gldepthmin, gldepthmax );

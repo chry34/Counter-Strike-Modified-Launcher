@@ -24,6 +24,7 @@
 #include "eventscripts.h"
 #include "event_api.h"
 #include "pm_shared.h"
+#include "csldr_studio_cache.h"
 
 /*
 =================
@@ -81,6 +82,9 @@ void EV_GetDefaultShellInfo( event_args_t *args, float *origin, float *velocity,
 			view_ofs[2] = VEC_DUCK_VIEW;
 		}
 	}
+
+	if ( ( EV_IsLocal( idx ) || ( g_iUser1 == OBS_IN_EYE && g_iUser2 == idx ) ) && CSLDR_ShouldMirrorShell() )
+		rightScale = -rightScale;
 
 	float fR = gEngfuncs.pfnRandomFloat( 50, 70 );
 	float fU = gEngfuncs.pfnRandomFloat( 75, 175 );

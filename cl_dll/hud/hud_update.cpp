@@ -19,6 +19,7 @@
 #include <math.h>
 #include "hud.h"
 #include "cl_util.h"
+#include "csldr_fov.h"
 #include <stdlib.h>
 #include <memory.h>
 
@@ -38,7 +39,7 @@ int CHud::UpdateClientData(client_data_t *cdata, float time)
 
 	Think();
 
-	cdata->fov = m_iFOV;
+	cdata->fov = CSLDR_GetCurrentFov();
 	
 	v_idlescale = m_iConcussionEffect;
 

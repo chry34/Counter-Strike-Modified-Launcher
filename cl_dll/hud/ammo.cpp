@@ -31,6 +31,8 @@
 #include "eventscripts.h"
 #include "com_weapons.h"
 #include "draw_util.h"
+#include "csldr_crosshair.h"
+#include "csldr_studio_cache.h"
 
 enum WeaponIdType
 {
@@ -819,7 +821,12 @@ int CHudAmmo::MsgFunc_Brass( const char *pszName, int iSize, void *pbuf )
 	float sin, cos, x, y;
 	sincosf( fabs(Rotation), &sin, &cos );
 
-	if( gHUD.cl_righthand->value != 0.0f && EV_IsLocal( Client ) )
+	bool righthand = ( gHUD.cl_righthand->value != 0.0f );
+	bool isLocal = EV_IsLocal( Client ) || ( g_iUser1 == OBS_IN_EYE && g_iUser2 == Client );
+	if ( isLocal && CSLDR_ShouldMirrorShell() )
+		righthand = !righthand;
+
+	if( righthand && isLocal )
 	{
 		velocity.x += sin * -120.0;
 		velocity.y += cos * 120.0;
@@ -1317,9 +1324,19 @@ void CHudAmmo::DrawCrosshair( float flTime )
 	float flCrosshairDistance;
 
 	if( !m_pWeapon )
+	{
+		if( CSLDR_CrosshairEnabled() && gEngfuncs.IsSpectateOnly() )
+			CSLDR_DrawCrosshair( WEAPON_NONE );
 		return;
+	}
 
 	weaponid = m_pWeapon->iId;
+
+	if( CSLDR_CrosshairEnabled() )
+	{
+		CSLDR_DrawCrosshair( weaponid );
+		return;
+	}
 
 	if(    weaponid == WEAPON_AWP 
 		|| weaponid == WEAPON_SCOUT 
