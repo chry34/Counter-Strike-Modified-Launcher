@@ -5,10 +5,9 @@ The mod is under beta stage so you might face some bugs. More features will be a
 
 ## Features
 * [x] arm64-v8a and Android 16+ Support
-* [x] Camera Movement
-* [x] Inspect System
+* [x] CSLDR Features (except graphic)
 * [x] Dynamic Radar
-* [x] CSGO Bobbing
+* [x] Countdown tick while freeze time
 
 ## Special Thanks
 - Bill FLX for 64bit Android Project and Source Code Fix
