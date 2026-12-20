@@ -7,11 +7,12 @@ The mod is under beta stage so you might face some bugs and more features will b
 * [x] arm64-v8a and Android 16+ Support
 * [x] Camera Movement
 * [x] Inspect System
+* [x] Dynamic Radar
 
 ## Special Thanks
-- Bill FLX for Android Project and Source Code Fix
+- Bill FLX for 64bit Android Project and Source Code Fix
 - Tempo Channel for Features
-- mikkoko for CSLDR
+- mikkoko for [CSLDR](https://github.com/mikkokko/csldr)
 - CSMOE Team for Source Code
 
 ## License
