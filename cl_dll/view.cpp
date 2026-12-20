@@ -141,7 +141,7 @@ static cvar_t *viewmodel_lag_speed;
 #define M_PI 3.14159265358979323846
 #endif
 
-static inline void CSLDR_VectorMA_2(const vec3_t v, float s, vec3_t dst)
+static inline void CSLDR_VectorMA_2(const vec3_t &v, float s, vec3_t &dst)
 {
 	dst[0] += v[0] * s;
 	dst[1] += v[1] * s;
@@ -165,7 +165,7 @@ static inline float CSLDR_VectorLength2D(const vec3_t v)
 	return sqrtf(v[0] * v[0] + v[1] * v[1]);
 }
 
-static void CSLDR_AngleLerp(const vec3_t a, const vec3_t b, float t, vec3_t dst)
+static void CSLDR_AngleLerp(const vec3_t &a, const vec3_t &b, float t, vec3_t &dst)
 {
 	for (int i = 0; i < 3; i++)
 	{
@@ -246,7 +246,7 @@ static void CSLDR_CalcBob_CSGO(ref_params_t *pparams)
 	g_csldrBobVars.horBob = CSLDR_Clamp(g_csldrBobVars.horBob, -7.0f, 4.0f);
 }
 
-static void CSLDR_AddBob_CSGO(ref_params_t *pparams, vec3_t origin, vec3_t front, vec3_t side)
+static void CSLDR_AddBob_CSGO(ref_params_t *pparams, vec3_t &origin, const vec3_t &front, const vec3_t &side)
 {
 	CSLDR_CalcBob_CSGO(pparams);
 
@@ -277,7 +277,7 @@ static float CSLDR_CalcBob(ref_params_t *pparams)
 	return CSLDR_Clamp(bob, -7.0f, 4.0f);
 }
 
-static void CSLDR_AddLag_HL2(ref_params_t *pparams, vec3_t origin, vec3_t front)
+static void CSLDR_AddLag_HL2(ref_params_t *pparams, vec3_t &origin, const vec3_t &front)
 {
 	static vec3_t last_front(0, 0, 0);
 	vec3_t delta_front;
@@ -325,7 +325,7 @@ static void CSLDR_AddLagAngles(float time, const vec3_t angles)
 	g_csldrLagAngles[idx].valid = true;
 }
 
-static bool CSLDR_GetLagAngles(float time, vec3_t dest)
+static bool CSLDR_GetLagAngles(float time, vec3_t &dest)
 {
 	int step = CSLDR_TO_STEP(time);
 	int idx = ((step % CSLDR_ANGLE_BACKUP) + CSLDR_ANGLE_BACKUP) % CSLDR_ANGLE_BACKUP;
@@ -358,7 +358,7 @@ static bool CSLDR_GetLagAngles(float time, vec3_t dest)
 	return true;
 }
 
-static void CSLDR_AddLag_CSS(ref_params_t *pparams, vec3_t origin, const vec3_t angles, const vec3_t front, const vec3_t side, const vec3_t up)
+static void CSLDR_AddLag_CSS(ref_params_t *pparams, vec3_t &origin, const vec3_t &angles, const vec3_t &front, const vec3_t &side, const vec3_t &up)
 {
 	CSLDR_AddLagAngles(pparams->time, angles);
 

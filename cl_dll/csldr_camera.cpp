@@ -26,7 +26,7 @@ static inline float CsldrDegrees(float rad)
 	return rad * (180.0f / (float)M_PI);
 }
 
-static void CsldrAngleLerp(const vec3_t a, const vec3_t b, float t, vec3_t dst)
+static void CsldrAngleLerp(const vec3_t &a, const vec3_t &b, float t, vec3_t &dst)
 {
 	for (int i = 0; i < 3; i++)
 	{
@@ -97,7 +97,7 @@ static float UnpackScale(int frame, mstudioanim_t *anim, int offset)
 	return (float)bone_frame[index].value;
 }
 
-static void UnpackRotation(vec3_t angles, int frame, mstudiobone_t *bone, mstudioanim_t *anim)
+static void UnpackRotation(vec3_t &angles, int frame, mstudiobone_t *bone, mstudioanim_t *anim)
 {
 	angles[0] = CsldrDegrees(bone->value[3] + bone->scale[3] *
 		UnpackScale(frame, anim, anim->offset[3]));
@@ -126,7 +126,7 @@ static int GetCameraBone(studiohdr_t *hdr)
 	return -1;
 }
 
-static void CameraCalcMovement(cl_entity_t *vm, vec3_t angles)
+static void CameraCalcMovement(cl_entity_t *vm, vec3_t &angles)
 {
 	VectorClear(angles);
 
