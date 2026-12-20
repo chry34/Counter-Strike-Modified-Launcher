@@ -260,13 +260,15 @@ void CM4A1::Inspect(void)
 {
     if (!m_fInReload)
     {
-        if (gpGlobals->time > m_NextInspect & WPNSTATE_M4A1_SILENCED)
+        if (gpGlobals->time > m_NextInspect & WPNSTATE_USP_SILENCED)
         {
-              SendWeaponAnim(INSPECT_UNSIL, UseDecrement() != FALSE);
-        } else {
-        	SendWeaponAnim(INSPECT, UseDecrement() != FALSE);
+        	if (m_iWeaponState & WPNSTATE_M4A1_SILENCED) {
+            SendWeaponAnim(INSPECT, UseDecrement() != FALSE);
+            } else {
+            SendWeaponAnim(INSPECT_UNSIL, UseDecrement() != FALSE);
             }
             m_NextInspect = gpGlobals->time + GetInspectTime();
             m_flTimeWeaponIdle = UTIL_WeaponTimeBase() + GetInspectTime();
+            }
     }
 }

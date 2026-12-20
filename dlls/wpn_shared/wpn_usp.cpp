@@ -302,12 +302,13 @@ void CUSP::Inspect(void)
     {
         if (gpGlobals->time > m_NextInspect & WPNSTATE_USP_SILENCED)
         {
-              SendWeaponAnim(INSPECT_UNSIL, UseDecrement() != FALSE);
-        
-        } else {
-        	SendWeaponAnim(INSPECT, UseDecrement() != FALSE);
+        	if (m_iWeaponState & WPNSTATE_USP_SILENCED) {
+            SendWeaponAnim(INSPECT, UseDecrement() != FALSE);
+            } else {
+            SendWeaponAnim(INSPECT_UNSIL, UseDecrement() != FALSE);
             }
             m_NextInspect = gpGlobals->time + GetInspectTime();
             m_flTimeWeaponIdle = UTIL_WeaponTimeBase() + GetInspectTime();
+            }
     }
 }
