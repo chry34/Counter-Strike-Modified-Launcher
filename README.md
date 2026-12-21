@@ -5,10 +5,20 @@ The mod is under beta stage so you might face some bugs. More features will be a
 
 ## Features
 * [x] arm64-v8a and Android 16+ Support
-* [x] Camera Movement
-* [x] Inspect System
-* [x] Dynamic Radar
-* [x] CSGO Bobbing
+* [x] Bone Controlled Camera 
+* [x] Fov Scaling
+* [x] Fov lerp
+* [x] Adjustable Viewmodel Origin
+* [x] Viewmodel bob from CSGO
+* [x] Viewmodel sway and lag
+* [x] Viewmodel shift
+* [x] Enhanced Crosshair
+* [ ] Body group based Arm Changer
+* [ ] Weapon Inspect (Buggy)
+* [x] Mirrored Shell Eject
+* [x] Model Config Style Support
+* [x] Dynamic Radar 
+* [x] Countdown tick while freeze time
 
 ## Special Thanks
 - Bill FLX for 64bit Android Project and Source Code Fix
