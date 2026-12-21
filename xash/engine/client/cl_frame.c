@@ -552,10 +552,16 @@ qboolean CL_AddVisibleEntity( cl_entity_t *ent, int entityType )
 		if( !clgame.dllFuncs.pfnAddEntity( entityType, ent, ent->model->name ))
 			return false;
 
-		// don't add himself on firstperson
+		// don't add himself on firstperson, unless cl_showlegs is enabled
 		if( RP_LOCALCLIENT( ent ) && !cl.thirdperson && cl.refdef.viewentity == ( cl.playernum + 1 ))
 		{
-			if( gl_allow_mirrors->integer && world.has_mirrors )
+			if( cl_showlegs && cl_showlegs->integer )
+			{
+				// draw the local player model so the legs are visible while looking down
+				if( !R_AddEntity( ent, entityType ))
+					return false;
+			}
+			else if( gl_allow_mirrors->integer && world.has_mirrors )
 			{
 				if( !R_AddEntity( ent, entityType ))
 					return false;

@@ -169,6 +169,10 @@ inline HSPRITE LoadSprite(const char *pszName)
 }
 
 extern vec3_t g_ColorRed, g_ColorBlue, g_ColorYellow, g_ColorGrey;
+extern vec3_t g_ScoreboardColorCT, g_ScoreboardColorT;
+
+void CL_CTColor_f( void );
+void CL_TColor_f( void );
 
 inline void GetTeamColor( int &r, int &g, int &b, int teamIndex )
 {

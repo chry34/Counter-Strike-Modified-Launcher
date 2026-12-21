@@ -152,6 +152,45 @@ vec3_t g_ColorGreen	= { 0.6, 1.0, 0.6 };
 vec3_t g_ColorYellow	= { 1.0, 0.7, 0.0 };
 vec3_t g_ColorGrey	= { 0.8, 0.8, 0.8 };
 
+// Scoreboard keeps its own defaults so changing the killfeed colours does not
+// have to change the scoreboard unless the player explicitly asks for it.
+vec3_t g_ScoreboardColorCT = { 173.0f / 255.0f, 201.0f / 255.0f, 235.0f / 255.0f };
+vec3_t g_ScoreboardColorT  = { 216.0f / 255.0f,  81.0f / 255.0f,  80.0f / 255.0f };
+
+static void CL_SetTeamColor( vec3_t color, vec3_t scoreboardColor, const char *cmd )
+{
+	float rgb[3];
+
+	if( gEngfuncs.Cmd_Argc() != 4 )
+	{
+		ConsolePrint( cmd );
+		ConsolePrint( " <r> <g> <b> (0-255)\n" );
+		return;
+	}
+
+	for( int i = 0; i < 3; i++ )
+	{
+		rgb[i] = (float)atof( gEngfuncs.Cmd_Argv( i + 1 ) );
+		if( rgb[i] < 0.0f ) rgb[i] = 0.0f;
+		if( rgb[i] > 255.0f ) rgb[i] = 255.0f;
+		rgb[i] /= 255.0f;
+	}
+
+	color[0] = scoreboardColor[0] = rgb[0];
+	color[1] = scoreboardColor[1] = rgb[1];
+	color[2] = scoreboardColor[2] = rgb[2];
+}
+
+void CL_CTColor_f( void )
+{
+	CL_SetTeamColor( g_ColorBlue, g_ScoreboardColorCT, "cl_ct_color" );
+}
+
+void CL_TColor_f( void )
+{
+	CL_SetTeamColor( g_ColorRed, g_ScoreboardColorT, "cl_t_color" );
+}
+
 float *GetClientColor( int clientIndex )
 {
 	switch ( g_PlayerExtraInfo[clientIndex].teamnumber )

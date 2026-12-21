@@ -197,6 +197,8 @@ void DLLEXPORT HUD_Init( void )
 	InitInput();
 	gHUD.Init();
 	gEngfuncs.pfnAddCommand( "studio_config_flush", CSLDR_StudioConfigFlush_f );
+	gEngfuncs.pfnAddCommand( "cl_ct_color", CL_CTColor_f );
+	gEngfuncs.pfnAddCommand( "cl_t_color", CL_TColor_f );
 	//Scheme_Init();
 }
 

@@ -302,11 +302,17 @@ void CHudScoreboard::DrawScoreNew(bool bDivideTeam)
 			}
 			else if (g_PlayerExtraInfo[id].teamnumber == TEAM_CT)
 			{
-				std::tie(r, g, b, a) = std::make_tuple(173, 201, 235, 255);
+				std::tie(r, g, b, a) = std::make_tuple(
+					(int)(g_ScoreboardColorCT[0] * 255.0f + 0.5f),
+					(int)(g_ScoreboardColorCT[1] * 255.0f + 0.5f),
+					(int)(g_ScoreboardColorCT[2] * 255.0f + 0.5f), 255);
 			}
 			else if (g_PlayerExtraInfo[id].teamnumber == TEAM_TERRORIST)
 			{
-				std::tie(r, g, b, a) = std::make_tuple(216, 81, 80, 255);
+				std::tie(r, g, b, a) = std::make_tuple(
+					(int)(g_ScoreboardColorT[0] * 255.0f + 0.5f),
+					(int)(g_ScoreboardColorT[1] * 255.0f + 0.5f),
+					(int)(g_ScoreboardColorT[2] * 255.0f + 0.5f), 255);
 			}
 			else
 			{
