@@ -214,9 +214,13 @@ int CHudDeathNotice :: Draw( float flTime )
 
 			if ( assistW > 0 )
 			{
+				DrawUtils::SetConsoleTextColor( 255.0f, 255.0f, 255.0f );
+				x = YRES(3) + DrawUtils::DrawConsoleString( x, y, "+" );
+
 				if ( rgDeathNoticeList[i].AssistColor )
 					DrawUtils::SetConsoleTextColor( rgDeathNoticeList[i].AssistColor[0], rgDeathNoticeList[i].AssistColor[1], rgDeathNoticeList[i].AssistColor[2] );
-				x = YRES(3) + DrawUtils::DrawConsoleString( x, y, "+" );
+				else
+					DrawUtils::SetConsoleTextColor( 255.0f, 255.0f, 255.0f );
 				x = DrawUtils::DrawConsoleString( x, y, rgDeathNoticeList[i].szAssist );
 			}
 		}
