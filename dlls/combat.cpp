@@ -1890,6 +1890,29 @@ Vector CBaseEntity::FireBullets3(Vector vecSrc, Vector vecDirShooting, float vec
 			MESSAGE_END();
 #endif
 			
+			Vector vecTracerSrc;
+
+            if (IsPlayer())
+            {
+                // adjust tracer position for player
+                vecTracerSrc = vecSrc + Vector(0, 0, -4) + gpGlobals->v_right * 2 + gpGlobals->v_forward * 16;
+            }
+            else
+            {
+                vecTracerSrc = vecSrc;
+            }
+
+            // guns that always trace also always decal
+
+            MESSAGE_BEGIN(MSG_PAS, SVC_TEMPENTITY, vecTracerSrc);
+                WRITE_BYTE(TE_TRACER);
+                WRITE_COORD(vecTracerSrc.x);
+                WRITE_COORD(vecTracerSrc.y);
+                WRITE_COORD(vecTracerSrc.z);
+                WRITE_COORD(tr.vecEndPos.x + 20);
+                WRITE_COORD(tr.vecEndPos.y + 20);
+                WRITE_COORD(tr.vecEndPos.z + 20);
+            MESSAGE_END();
 			
 			vecSrc = tr.vecEndPos + (vecDir * iPenetrationPower);
 			flDistance = (flDistance - flCurrentDistance) * flDistanceModifier;
