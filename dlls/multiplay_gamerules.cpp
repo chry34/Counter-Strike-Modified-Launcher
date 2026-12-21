@@ -3783,6 +3783,29 @@ void CHalfLifeMultiplay::DeathNotice(CBasePlayer *pVictim, entvars_t *pKiller, e
 	if (pVictim->m_bHeadshotKilled)
 		iGotHeadshot = 1;
 
+	// CSMOE killfeed extras: sniper kill without zooming and the player who
+	// assisted by damaging the victim before the killing blow.
+	int iNoScope = 0;
+	int iAssist = 0;
+	CBasePlayer *pKillerPlayer = dynamic_cast<CBasePlayer *>(CBaseEntity::Instance(pKiller));
+
+	if (pKillerPlayer && pKillerPlayer->m_bLastShotNoScope &&
+		(!Q_stricmp(killer_weapon_name, "awp") ||
+		 !Q_stricmp(killer_weapon_name, "scout") ||
+		 !Q_stricmp(killer_weapon_name, "sg550") ||
+		 !Q_stricmp(killer_weapon_name, "g3sg1")))
+	{
+		iNoScope = 1;
+	}
+
+	if (pVictim->m_iAssistAttacker > 0 &&
+		pVictim->m_iAssistAttacker != killer_index &&
+		gpGlobals->time - pVictim->m_flAssistTime <= 12.0f &&
+		pVictim->m_flAssistDamage >= 15.0f)
+	{
+		iAssist = pVictim->m_iAssistAttacker;
+	}
+
 	if (TheTutor == NULL)
 	{
 		MESSAGE_BEGIN(MSG_ALL, gmsgDeathMsg);
@@ -3790,8 +3813,21 @@ void CHalfLifeMultiplay::DeathNotice(CBasePlayer *pVictim, entvars_t *pKiller, e
 			WRITE_BYTE(ENTINDEX(pVictim->edict()));		// the victim
 			WRITE_BYTE(iGotHeadshot);			// is killed headshot
 			WRITE_STRING(killer_weapon_name);		// what they were killed by (should this be a string?)
+			WRITE_BYTE(iNoScope);			// noscope kill
+			WRITE_BYTE(iAssist);			// assisting player index, 0 if none
 		MESSAGE_END();
 	}
+
+	// Do not leak one event's flags into the next kill.
+	if (pKillerPlayer)
+		pKillerPlayer->m_bLastShotNoScope = false;
+
+	pVictim->m_iAssistAttacker = 0;
+	pVictim->m_flAssistDamage = 0;
+	pVictim->m_flAssistTime = 0;
+	pVictim->m_iLastAttacker = 0;
+	pVictim->m_flLastAttackerDamage = 0;
+	pVictim->m_flLastAttackerTime = 0;
 
 	// replace the code names with the 'real' names
 	if (!Q_strcmp(killer_weapon_name, "egon"))

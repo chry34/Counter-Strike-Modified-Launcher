@@ -116,6 +116,8 @@ void CSCOUT::PrimaryAttack(void)
 
 void CSCOUT::SCOUTFire(float flSpread, float flCycleTime, BOOL fUseAutoAim)
 {
+	bool bNoScopeShot = (m_pPlayer->pev->fov == 90);
+
 	if (m_pPlayer->pev->fov != 90)
 	{
 		m_pPlayer->m_bResumeZoom = true;
@@ -137,6 +139,7 @@ void CSCOUT::SCOUTFire(float flSpread, float flCycleTime, BOOL fUseAutoAim)
 	}
 
 	m_iClip--;
+	m_pPlayer->m_bLastShotNoScope = bNoScopeShot;
 	m_pPlayer->pev->effects |= EF_MUZZLEFLASH;
 #ifndef CLIENT_DLL
 	m_pPlayer->SetAnimation(PLAYER_ATTACK1);

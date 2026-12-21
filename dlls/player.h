@@ -501,6 +501,16 @@ public:
 	float m_flVelocityModifier;
 	int m_iLastZoom;
 	bool m_bResumeZoom;
+	bool m_bLastShotNoScope;	// last shot was fired with a sniper rifle without zooming in
+
+	// damage history for killfeed assists (kept as two most recent distinct attackers)
+	int m_iAssistAttacker;
+	float m_flAssistDamage;
+	float m_flAssistTime;
+	int m_iLastAttacker;
+	float m_flLastAttackerDamage;
+	float m_flLastAttackerTime;
+
 	float m_flEjectBrass;
 	int m_iKevlar;
 	bool m_bNotKilled;

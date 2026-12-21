@@ -715,6 +715,43 @@ void LogAttack(CBasePlayer *pAttacker, CBasePlayer *pVictim, int teamAttack, int
 // type will cause the damage time countdown to be reset.  Thus the ongoing effects of poison, radiation
 // etc are implemented with subsequent calls to TakeDamage using DMG_GENERIC.
 
+static const float ASSIST_WINDOW = 12.0f;
+static const float ASSIST_MIN_DAMAGE = 15.0f;
+
+// Remember the last two distinct players that damaged this player so the
+// killfeed can credit an assist when somebody else gets the kill.
+static void TrackKillfeedAssist(CBasePlayer *pVictim, CBasePlayer *pAttacker, float flDamage)
+{
+	if (!pAttacker || pAttacker == pVictim || !pAttacker->IsAlive())
+		return;
+
+	int idx = ENTINDEX(pAttacker->edict());
+	if (idx <= 0 || idx > gpGlobals->maxClients)
+		return;
+
+	float now = gpGlobals->time;
+
+	if (idx == pVictim->m_iLastAttacker)
+	{
+		pVictim->m_flLastAttackerDamage += flDamage;
+		pVictim->m_flLastAttackerTime = now;
+		return;
+	}
+
+	if (pVictim->m_iLastAttacker > 0 &&
+		now - pVictim->m_flLastAttackerTime <= ASSIST_WINDOW &&
+		pVictim->m_flLastAttackerDamage >= ASSIST_MIN_DAMAGE)
+	{
+		pVictim->m_iAssistAttacker = pVictim->m_iLastAttacker;
+		pVictim->m_flAssistDamage = pVictim->m_flLastAttackerDamage;
+		pVictim->m_flAssistTime = pVictim->m_flLastAttackerTime;
+	}
+
+	pVictim->m_iLastAttacker = idx;
+	pVictim->m_flLastAttackerDamage = flDamage;
+	pVictim->m_flLastAttackerTime = now;
+}
+
 int CBasePlayer::TakeDamage(entvars_t *pevInflictor, entvars_t *pevAttacker, float flDamage, int bitsDamageType)
 {
 	int fTookDamage;
@@ -826,7 +863,8 @@ int CBasePlayer::TakeDamage(entvars_t *pevInflictor, entvars_t *pevAttacker, flo
 		flDamage = g_pModRunning->GetAdjustedEntityDamage(this, pevInflictor, pevAttacker, flDamage, bitsDamageType);
 
 		LogAttack(pAttack, this, teamAttack, (int)flDamage, armorHit, pev->health - flDamage, pev->armorvalue, GetWeaponName(pevInflictor, pevAttacker));
-		fTookDamage = CBaseMonster::TakeDamage(pevInflictor, pevAttacker, (int)flDamage, bitsDamageType);
+		TrackKillfeedAssist(this, dynamic_cast<CBasePlayer *>(CBaseEntity::Instance(pevAttacker)), flDamage);
+	fTookDamage = CBaseMonster::TakeDamage(pevInflictor, pevAttacker, (int)flDamage, bitsDamageType);
 
 		if (fTookDamage > 0)
 		{
@@ -1042,6 +1080,7 @@ int CBasePlayer::TakeDamage(entvars_t *pevInflictor, entvars_t *pevAttacker, flo
 
 	// this cast to INT is critical!!! If a player ends up with 0.5 health, the engine will get that
 	// as an int (zero) and think the player is dead! (this will incite a clientside screentilt, etc)
+	TrackKillfeedAssist(this, dynamic_cast<CBasePlayer *>(CBaseEntity::Instance(pevAttacker)), flDamage);
 	fTookDamage = CBaseMonster::TakeDamage(pevInflictor, pevAttacker, (int)flDamage, bitsDamageType);
 
 	if (fTookDamage > 0)
@@ -4598,6 +4637,13 @@ void CBasePlayer::Spawn()
 
 	m_flVelocityModifier = 1;
 	m_iLastZoom = DEFAULT_FOV;
+	m_bLastShotNoScope = false;
+	m_iAssistAttacker = 0;
+	m_flAssistDamage = 0;
+	m_flAssistTime = 0;
+	m_iLastAttacker = 0;
+	m_flLastAttackerDamage = 0;
+	m_flLastAttackerTime = 0;
 	m_flLastTalk = 0;
 	m_flIdleCheckTime = 0;
 	m_flRadioTime = 0;

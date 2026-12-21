@@ -412,8 +412,6 @@ private:
 	float m_killEffectTime, m_killIconTime;
 
 private:
-	SharedTexture m_killBg[3];
-	SharedTexture m_deathBg[3];
 	int m_KM_Number0;
 	int m_KM_Number1;
 	int m_KM_Number2;

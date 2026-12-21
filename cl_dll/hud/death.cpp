@@ -50,6 +50,11 @@ struct DeathNoticeItem
 	int iHeadShotId;
 
 	DrawBgType DrawBg;
+
+	bool bNoScope;
+	int iAssist;
+	char szAssist[MAX_PLAYER_NAME_LENGTH*2];
+	float *AssistColor;
 };
 
 #define MAX_DEATHNOTICES	4
@@ -104,20 +109,11 @@ int CHudDeathNotice :: VidInit( void )
 	m_KM_Icon_Knife = gHUD.GetSpriteIndex("KM_Icon_knife");
 	m_KM_Icon_Frag = gHUD.GetSpriteIndex("KM_Icon_Frag");
 
-	R_InitTexture(m_killBg[0], "resource/Hud/DeathNotice/KillBg_left");
-	R_InitTexture(m_killBg[1], "resource/Hud/DeathNotice/KillBg_center");
-	R_InitTexture(m_killBg[2], "resource/Hud/DeathNotice/KillBg_right");
-	R_InitTexture(m_deathBg[0], "resource/Hud/DeathNotice/DeathBg_left");
-	R_InitTexture(m_deathBg[1], "resource/Hud/DeathNotice/DeathBg_center");
-	R_InitTexture(m_deathBg[2], "resource/Hud/DeathNotice/DeathBg_right");
-
 	return 1;
 }
 
 void CHudDeathNotice::Shutdown(void)
 {
-	std::fill(std::begin(m_killBg), std::end(m_killBg), nullptr);
-	std::fill(std::begin(m_deathBg), std::end(m_deathBg), nullptr);
 }
 
 int CHudDeathNotice :: Draw( float flTime )
@@ -139,84 +135,73 @@ int CHudDeathNotice :: Draw( float flTime )
 
 		rgDeathNoticeList[i].flDisplayTime = min( rgDeathNoticeList[i].flDisplayTime, flTime + DEATHNOTICE_DISPLAY_TIME );
 
-		// Hide when scoreboard drawing. It will break triapi
-		//if ( gViewPort && gViewPort->AllowedToPrintText() )
-		//if ( !gHUD.m_iNoConsolePrint )
+		// CSGO-style killfeed: a translucent panel per row, with a red outline
+		// when the local player got the kill.
 		{
-			// Draw the death notice
-			if( !g_iUser1 )
-			{
-				y = YRES(DEATHNOTICE_TOP) + 2 + (20 * i);  //!!!
-			}
-			else
-			{
-				y = ScreenHeight / 5 + 2 + (20 * i);
-			}
+			int rowH = YRES(18);
+			int rowStep = YRES(20);
+			int gap = YRES(4);
+			static const char szNoScope[] = "NOSCOPE";
 
 			int id = (rgDeathNoticeList[i].iId == -1) ? m_HUD_d_skull : rgDeathNoticeList[i].iId;
-			x = ScreenWidth - DrawUtils::ConsoleStringLen(rgDeathNoticeList[i].szVictim) - (gHUD.GetSpriteRect(id).right - gHUD.GetSpriteRect(id).left) - (YRES(5) * 3);
-			if( rgDeathNoticeList[i].iHeadShotId )
-				x -= gHUD.GetSpriteRect(m_HUD_d_headshot).right - gHUD.GetSpriteRect(m_HUD_d_headshot).left;
+			int weaponW = gHUD.GetSpriteRect(id).right - gHUD.GetSpriteRect(id).left;
+			int headW = rgDeathNoticeList[i].iHeadShotId ?
+				(gHUD.GetSpriteRect(m_HUD_d_headshot).right - gHUD.GetSpriteRect(m_HUD_d_headshot).left) : 0;
+			int killerW = rgDeathNoticeList[i].bSuicide ? 0 : DrawUtils::ConsoleStringLen(rgDeathNoticeList[i].szKiller) + gap;
+			int victimW = rgDeathNoticeList[i].bNonPlayerKill ? 0 : DrawUtils::ConsoleStringLen(rgDeathNoticeList[i].szVictim);
+			int noScopeW = rgDeathNoticeList[i].bNoScope ? DrawUtils::ConsoleStringLen(szNoScope) + gap : 0;
+			int assistW = (rgDeathNoticeList[i].iAssist > 0 && rgDeathNoticeList[i].szAssist[0]) ?
+				DrawUtils::ConsoleStringLen(rgDeathNoticeList[i].szAssist) + YRES(6) : 0;
 
-			int xMin = x, xOffset = 3;
-			if (!rgDeathNoticeList[i].bSuicide)
-				xMin -= (5 + DrawUtils::ConsoleStringLen(rgDeathNoticeList[i].szKiller));
+			int right = ScreenWidth - (YRES(5) * 3);
+			int left = right - (killerW + weaponW + headW + noScopeW + victimW + assistW) - gap * 2;
 
-			gEngfuncs.pTriAPI->RenderMode(kRenderTransTexture);
-			gEngfuncs.pTriAPI->Color4ub(255, 255, 255, 255);
+			if( !g_iUser1 )
+				y = YRES(DEATHNOTICE_TOP) + 2 + (rowStep * i);
+			else
+				y = ScreenHeight / 5 + 2 + (rowStep * i);
 
-			SharedTexture (*DrawBg)[3] = nullptr;
-			switch (rgDeathNoticeList[i].DrawBg)
-			{
-			case DB_KILL:
-				DrawBg = &m_killBg; break;
-			case DB_DEATH:
-				DrawBg = &m_deathBg; break;
-			default:
-				DrawBg = nullptr; break;
-			}
+			FillRGBABlend( left, y - YRES(2), right - left, rowH, 10, 10, 10, 145 );
 
-			if (DrawBg)
-			{
-				(*DrawBg)[0]->Bind();
-				DrawUtils::Draw2DQuadScaled(xMin - 3 - xOffset, y, xMin - 3 - xOffset + 3, y + 16);
+			if (rgDeathNoticeList[i].DrawBg == DB_KILL)
+				DrawUtils::DrawOutlinedRect( left, y - YRES(2), right - left, rowH, 240, 60, 60, 255 );
+			else if (rgDeathNoticeList[i].DrawBg == DB_DEATH)
+				DrawUtils::DrawOutlinedRect( left, y - YRES(2), right - left, rowH, 130, 130, 130, 140 );
+			else
+				DrawUtils::DrawOutlinedRect( left, y - YRES(2), right - left, rowH, 90, 90, 90, 100 );
 
-				(*DrawBg)[1]->Bind();
-				DrawUtils::Draw2DQuadScaled(xMin - 3 - xOffset + 3, y, ScreenWidth - (YRES(5) * 3), y + 16);
-
-				(*DrawBg)[2]->Bind();
-				DrawUtils::Draw2DQuadScaled(ScreenWidth - (YRES(5) * 3), y, ScreenWidth - (YRES(5) * 3) + 3, y + 16);
-			}
+			x = left + gap;
 
 			if ( !rgDeathNoticeList[i].bSuicide )
 			{
-				x -= (5 + DrawUtils::ConsoleStringLen( rgDeathNoticeList[i].szKiller ) );
-
-				// Draw killers name
 				if ( rgDeathNoticeList[i].KillerColor )
 					DrawUtils::SetConsoleTextColor( rgDeathNoticeList[i].KillerColor[0], rgDeathNoticeList[i].KillerColor[1], rgDeathNoticeList[i].KillerColor[2] );
 
-				x = 5 + DrawUtils::DrawConsoleString( x, y, rgDeathNoticeList[i].szKiller );
+				x = gap + DrawUtils::DrawConsoleString( x, y, rgDeathNoticeList[i].szKiller );
 			}
-			
 
-			r = 255;  g = 80;	b = 0;
+			r = 255;  g = 80; b = 0;
 			if ( rgDeathNoticeList[i].bTeamKill )
 			{
-				r = 10;	g = 240; b = 10;  // display it in sickly green
+				r = 10; g = 240; b = 10;  // display it in sickly green
 			}
 
 			// Draw death weapon
 			SPR_Set( gHUD.GetSprite(id), r, g, b );
 			SPR_DrawAdditive( 0, x, y, &gHUD.GetSpriteRect(id) );
+			x += weaponW;
 
-			x += (gHUD.GetSpriteRect(id).right - gHUD.GetSpriteRect(id).left);
-
-			if( rgDeathNoticeList[i].iHeadShotId)
+			if( rgDeathNoticeList[i].iHeadShotId )
 			{
 				SPR_Set( gHUD.GetSprite(m_HUD_d_headshot), r, g, b );
-				SPR_DrawAdditive( 0, x, y, &gHUD.GetSpriteRect(m_HUD_d_headshot));
-				x += (gHUD.GetSpriteRect(m_HUD_d_headshot).right - gHUD.GetSpriteRect(m_HUD_d_headshot).left);
+				SPR_DrawAdditive( 0, x, y, &gHUD.GetSpriteRect(m_HUD_d_headshot) );
+				x += headW;
+			}
+
+			if ( rgDeathNoticeList[i].bNoScope )
+			{
+				DrawUtils::SetConsoleTextColor( 255.0f, 190.0f, 70.0f );
+				x = gap + DrawUtils::DrawConsoleString( x, y, szNoScope );
 			}
 
 			// Draw victims name (if it was a player that was killed)
@@ -225,6 +210,14 @@ int CHudDeathNotice :: Draw( float flTime )
 				if ( rgDeathNoticeList[i].VictimColor )
 					DrawUtils::SetConsoleTextColor( rgDeathNoticeList[i].VictimColor[0], rgDeathNoticeList[i].VictimColor[1], rgDeathNoticeList[i].VictimColor[2] );
 				x = DrawUtils::DrawConsoleString( x, y, rgDeathNoticeList[i].szVictim );
+			}
+
+			if ( assistW > 0 )
+			{
+				if ( rgDeathNoticeList[i].AssistColor )
+					DrawUtils::SetConsoleTextColor( rgDeathNoticeList[i].AssistColor[0], rgDeathNoticeList[i].AssistColor[1], rgDeathNoticeList[i].AssistColor[2] );
+				x = YRES(3) + DrawUtils::DrawConsoleString( x, y, "+" );
+				x = DrawUtils::DrawConsoleString( x, y, rgDeathNoticeList[i].szAssist );
 			}
 		}
 	}
@@ -369,6 +362,10 @@ int CHudDeathNotice :: MsgFunc_DeathMsg( const char *pszName, int iSize, void *p
 	char killedwith[32];
 	strncpy( killedwith, "d_", sizeof(killedwith) );
 	strcat( killedwith, reader.ReadString() );
+
+	// CSMOE killfeed extras (older servers simply don't send these bytes)
+	int iNoScope = (reader.ReadByte() == 1) ? 1 : 0;
+	int iAssist = reader.ReadByte();
 
 	//if (gViewPort)
 	//	gViewPort->DeathMsg( killer, victim );
@@ -593,6 +590,23 @@ int CHudDeathNotice :: MsgFunc_DeathMsg( const char *pszName, int iSize, void *p
 		rgDeathNoticeList[i].DrawBg = DB_KILL;
 	else
 		rgDeathNoticeList[i].DrawBg = DB_NONE;
+
+	rgDeathNoticeList[i].bNoScope = (iNoScope != 0);
+	rgDeathNoticeList[i].iAssist = 0;
+	rgDeathNoticeList[i].szAssist[0] = 0;
+	rgDeathNoticeList[i].AssistColor = NULL;
+
+	if (iAssist > 0 && iAssist < MAX_PLAYERS)
+	{
+		const char *assistName = g_PlayerInfoList[ iAssist ].name;
+		if (assistName && *assistName)
+		{
+			strncpy( rgDeathNoticeList[i].szAssist, assistName, MAX_PLAYER_NAME_LENGTH );
+			rgDeathNoticeList[i].szAssist[MAX_PLAYER_NAME_LENGTH-1] = 0;
+			rgDeathNoticeList[i].AssistColor = GetClientColor( iAssist );
+			rgDeathNoticeList[i].iAssist = iAssist;
+		}
+	}
 
 	if (rgDeathNoticeList[i].bNonPlayerKill)
 	{
