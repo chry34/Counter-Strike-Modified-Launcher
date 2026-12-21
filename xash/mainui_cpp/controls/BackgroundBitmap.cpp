@@ -56,7 +56,7 @@ void CMenuBackgroundBitmap::VidInit()
 
 void CMenuBackgroundBitmap::DrawInGameBackground()
 {
-	UI_FillRect( m_scPos, m_scSize, uiColorBlack );
+	UI_FillRect( 0, 0, ScreenWidth, ScreenHeight, uiColorBlack );
 }
 
 void CMenuBackgroundBitmap::DrawColor()
@@ -149,11 +149,8 @@ void CMenuBackgroundBitmap::Draw()
 			return;
 		}
 
-		if( EngFuncs::GetCvarFloat( "ui_renderworld" ) )
-		{
-			DrawInGameBackground();
-			return;
-		}
+		DrawInGameBackground();
+		return;
 	}
 
 	if( s_iBackgroundCount == 0 )

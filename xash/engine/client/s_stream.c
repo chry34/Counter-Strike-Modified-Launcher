@@ -195,7 +195,7 @@ void S_StreamBackgroundTrack( void )
 	if( !cl.background )
 	{
 		// pause music by source type
-		if( s_bgTrack.source == key_game && cls.key_dest == key_menu ) return;
+		if( s_bgTrack.source == key_game && cls.key_dest == key_menu && !CL_Active() ) return;
 		if( s_bgTrack.source == key_menu && cls.key_dest != key_menu ) return;
 	}
 	else if( cls.key_dest == key_console )

@@ -581,7 +581,7 @@ void MIX_MixChannelsToPaintbuffer( int endtime, int rate, int outputRate )
 			{
 				// play, playvol
 			}
-			else if(( s_listener.inmenu || s_listener.paused ) && !ch->localsound )
+			else if((( s_listener.inmenu && !s_listener.active ) || s_listener.paused ) && !ch->localsound )
 			{
 				// play only local sounds, keep pause for other
 				continue;

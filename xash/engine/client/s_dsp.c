@@ -796,8 +796,8 @@ void DSP_Process(int idsp, portable_samplepair_t *pbfront, int sampleCount)
 	if( dsp_off->integer )
 		return;
 
-	// HACKHACK: don't process while in menu
-	if( cls.key_dest == key_menu )
+	// HACKHACK: don't process while in menu unless actively in-game
+	if( cls.key_dest == key_menu && !CL_IsInGame() )
 		return;
 
 	if( !sampleCount )

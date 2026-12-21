@@ -540,7 +540,7 @@ qboolean CL_AddVisibleEntity( cl_entity_t *ent, int entityType )
 		VectorCopy( ent->angles, ent->curstate.angles );
 	}
 
-	if( CL_IsInMenu( ) && ( ( !ui_renderworld->integer && !cl.background ) || ent->player ))
+	if( CL_IsInMenu( ) && ent == &menu.playermodel )
 	{
 		// menu entities ignores client filter
 		if( !R_AddEntity( ent, entityType ))
@@ -553,7 +553,7 @@ qboolean CL_AddVisibleEntity( cl_entity_t *ent, int entityType )
 			return false;
 
 		// don't add himself on firstperson
-		if( RP_LOCALCLIENT( ent ) && !cl.thirdperson && cls.key_dest != key_menu && cl.refdef.viewentity == ( cl.playernum + 1 ))
+		if( RP_LOCALCLIENT( ent ) && !cl.thirdperson && cl.refdef.viewentity == ( cl.playernum + 1 ))
 		{
 			if( gl_allow_mirrors->integer && world.has_mirrors )
 			{

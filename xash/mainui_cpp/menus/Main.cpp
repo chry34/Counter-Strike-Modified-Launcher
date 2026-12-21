@@ -83,8 +83,8 @@ static CMenuMain uiMain;
 
 void CMenuMain::CMenuMainBanner::Draw()
 {
-	if( !uiMain.background.ShouldDrawLogoMovie() )
-		return; // no logos for steam background
+	if( !uiMain.background.ShouldDrawLogoMovie() || CL_IsActive() )
+		return; // no logos for steam background or while in-game
 
 	if( EngFuncs::GetLogoLength() <= 0.05f || EngFuncs::GetLogoWidth() <= 32 )
 		return;	// don't draw stub logo (GoldSrc rules)
