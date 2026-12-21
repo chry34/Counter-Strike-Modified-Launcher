@@ -323,15 +323,31 @@ int CHudRadarModern::Draw(float time)
 		const float radius = wide * 0.5f;
 		const float borderThickness = std::max(1.5f, 1.5f * gHUD.m_flScale);
 		const float mapRadius = std::max(1.0f, radius - borderThickness * 0.5f);
+		const float alpha = std::min(1.0f, std::max(0.0f, cl_newradar_a->value));
+		const int backdropAlpha = (int)(150.0f * alpha);
 
 		if (isCircle)
 		{
-			const float alpha = std::min(1.0f, std::max(0.0f, cl_newradar_a->value));
-			DrawCircleFill(cx, cy, mapRadius, 12, 16, 20, (int)(150.0f * alpha));
+			DrawCircleFill(cx, cy, mapRadius, 12, 16, 20, backdropAlpha);
 		}
-		else if (g_iXash)
+		else
 		{
-			gRenderAPI.GL_Scissor(1, sx, TrueHeight - tall - sy, wide, tall);
+			if (g_iXash)
+				gRenderAPI.GL_Scissor(1, sx, TrueHeight - tall - sy, wide, tall);
+
+			if (m_iWhiteTex && backdropAlpha > 0)
+			{
+				gEngfuncs.pTriAPI->RenderMode(kRenderTransTexture);
+				gEngfuncs.pTriAPI->CullFace(TRI_NONE);
+				gRenderAPI.GL_SelectTexture(0);
+				gRenderAPI.GL_Bind(0, m_iWhiteTex);
+				gEngfuncs.pTriAPI->Color4ub(12, 16, 20, backdropAlpha);
+				DrawUtils::Draw2DQuad((float)sx, (float)sy, (float)(sx + wide), (float)(sy + tall));
+			}
+			else if (backdropAlpha > 0)
+			{
+				FillRGBABlend(sx / gHUD.m_flScale, sy / gHUD.m_flScale, wide / gHUD.m_flScale, tall / gHUD.m_flScale, 12, 16, 20, backdropAlpha);
+			}
 		}
 
 		gEngfuncs.pTriAPI->RenderMode(kRenderTransTexture);
