@@ -39,6 +39,7 @@ public:
 	cvar_t *cl_newradar_g;
 	cvar_t *cl_newradar_b;
 	cvar_t *cl_newradar_a;
+	cvar_t *cl_newradar_circle;
 
 private:
 	float m_flNextBuild;
@@ -62,6 +63,12 @@ private:
 private:
 	int m_HUD_radar;
 	int m_HUD_radaropaque;
+	int m_iWhiteTex;
+
+private:
+	void DrawCircleFill(float cx, float cy, float radius, int r, int g, int b, int a);
+	void DrawCircleBorder(float cx, float cy, float outerRadius, float thickness, int r, int g, int b, int a);
+	void DrawClippedMapTile(float cx, float cy, float radius, const float verts[4][4]);
 
 private:
 	wrect_t *m_hrad;

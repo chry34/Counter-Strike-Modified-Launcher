@@ -11,26 +11,67 @@
 #include "hud_radar_modern.h"
 #include "draw_util.h"
 
+#include <algorithm>
+#include <cmath>
 #include <string>
 
 #if 1
 #define USE_HOSTAGEENTITY
 #endif
 
+namespace
+{
+constexpr int RADAR_CIRCLE_SEGMENTS = 48;
+
+struct RadarClipVert
+{
+	float x, y, u, v;
+};
+
+struct RadarCircleTable
+{
+	float ux[RADAR_CIRCLE_SEGMENTS];
+	float uy[RADAR_CIRCLE_SEGMENTS];
+	float nx[RADAR_CIRCLE_SEGMENTS];
+	float ny[RADAR_CIRCLE_SEGMENTS];
+	float cosHalfStep;
+
+	RadarCircleTable()
+	{
+		const float step = (2.0f * (float)M_PI) / RADAR_CIRCLE_SEGMENTS;
+		cosHalfStep = cosf(step * 0.5f);
+		for (int i = 0; i < RADAR_CIRCLE_SEGMENTS; i++)
+		{
+			float angle = i * step;
+			float midAngle = (i + 0.5f) * step;
+			ux[i] = cosf(angle);
+			uy[i] = sinf(angle);
+			nx[i] = -cosf(midAngle);
+			ny[i] = -sinf(midAngle);
+		}
+	}
+};
+
+static const RadarCircleTable &GetRadarCircleTable()
+{
+	static const RadarCircleTable table;
+	return table;
+}
+}
+
 
 CHudRadarModern::CHudRadarModern(void) : m_OverviewData()
 {
 	m_bCanRenderMapSprite = false;
 	m_iLastWide = 0;
-
-	m_bCanRenderMapSprite = false;
-	m_iLastWide = 0;
+	m_iWhiteTex = 0;
 
 	cl_newradar_size = CVAR_CREATE("cl_newradar_size", "0.175", FCVAR_ARCHIVE);
 	cl_newradar_r = CVAR_CREATE("cl_newradar_r", "1", FCVAR_ARCHIVE);
 	cl_newradar_g = CVAR_CREATE("cl_newradar_g", "1", FCVAR_ARCHIVE);
 	cl_newradar_b = CVAR_CREATE("cl_newradar_b", "1", FCVAR_ARCHIVE);
 	cl_newradar_a = CVAR_CREATE("cl_newradar_a", "0.75", FCVAR_ARCHIVE);
+	cl_newradar_circle = CVAR_CREATE("cl_newradar_circle", "1", FCVAR_ARCHIVE);
 
 }
 
@@ -68,6 +109,7 @@ int CHudRadarModern::VidInit(void)
 
 	m_hRadar = gHUD.GetSprite(m_HUD_radar);
 	m_hRadaropaque = gHUD.GetSprite(m_HUD_radaropaque);
+	m_iWhiteTex = g_iXash ? gRenderAPI.GL_LoadTexture("*white", NULL, 0, 0) : 0;
 	return 1;
 }
 
@@ -275,10 +317,22 @@ int CHudRadarModern::Draw(float time)
 		xOut = wide * 0.5 - (xTemp * xRightStep) - (yTemp * xUpStep);
 		yOut = tall * 0.5 - (xTemp * yRightStep) - (yTemp * yUpStep);
 
-		//glScissor(x, ScreenHeight - tall - y, wide, tall);
-		//glEnable(GL_SCISSOR_TEST);
-		if (g_iXash)
+		const bool isCircle = (cl_newradar_circle->value != 0.0f);
+		const float cx = sx + wide * 0.5f;
+		const float cy = sy + tall * 0.5f;
+		const float radius = wide * 0.5f;
+		const float borderThickness = std::max(1.5f, 1.5f * gHUD.m_flScale);
+		const float mapRadius = std::max(1.0f, radius - borderThickness * 0.5f);
+
+		if (isCircle)
+		{
+			const float alpha = std::min(1.0f, std::max(0.0f, cl_newradar_a->value));
+			DrawCircleFill(cx, cy, mapRadius, 12, 16, 20, (int)(150.0f * alpha));
+		}
+		else if (g_iXash)
+		{
 			gRenderAPI.GL_Scissor(1, sx, TrueHeight - tall - sy, wide, tall);
+		}
 
 		gEngfuncs.pTriAPI->RenderMode(kRenderTransTexture);
 		gEngfuncs.pTriAPI->CullFace(TRI_NONE);
@@ -298,16 +352,29 @@ int CHudRadarModern::Draw(float time)
 					break;
 
 				gEngfuncs.pTriAPI->SpriteTexture(m_MapSprite, frame);
-				gEngfuncs.pTriAPI->Begin(TRI_QUADS);
-				gEngfuncs.pTriAPI->TexCoord2f(0, 0);
-				gEngfuncs.pTriAPI->Vertex3f(x, y, 0.0);
-				gEngfuncs.pTriAPI->TexCoord2f(0, 1);
-				gEngfuncs.pTriAPI->Vertex3f(x + xRightStep, y + yRightStep, 0.0);
-				gEngfuncs.pTriAPI->TexCoord2f(1, 1);
-				gEngfuncs.pTriAPI->Vertex3f(x + xRightStep + xUpStep, y + yRightStep + yUpStep, 0.0);
-				gEngfuncs.pTriAPI->TexCoord2f(1, 0);
-				gEngfuncs.pTriAPI->Vertex3f(x + xUpStep, y + yUpStep, 0.0);
-				gEngfuncs.pTriAPI->End();
+				if (isCircle)
+				{
+					const float tileVerts[4][4] = {
+						{ x, y, 0.0f, 0.0f },
+						{ x + xRightStep, y + yRightStep, 0.0f, 1.0f },
+						{ x + xRightStep + xUpStep, y + yRightStep + yUpStep, 1.0f, 1.0f },
+						{ x + xUpStep, y + yUpStep, 1.0f, 0.0f }
+					};
+					DrawClippedMapTile(cx, cy, mapRadius, tileVerts);
+				}
+				else
+				{
+					gEngfuncs.pTriAPI->Begin(TRI_QUADS);
+					gEngfuncs.pTriAPI->TexCoord2f(0, 0);
+					gEngfuncs.pTriAPI->Vertex3f(x, y, 0.0);
+					gEngfuncs.pTriAPI->TexCoord2f(0, 1);
+					gEngfuncs.pTriAPI->Vertex3f(x + xRightStep, y + yRightStep, 0.0);
+					gEngfuncs.pTriAPI->TexCoord2f(1, 1);
+					gEngfuncs.pTriAPI->Vertex3f(x + xRightStep + xUpStep, y + yRightStep + yUpStep, 0.0);
+					gEngfuncs.pTriAPI->TexCoord2f(1, 0);
+					gEngfuncs.pTriAPI->Vertex3f(x + xUpStep, y + yUpStep, 0.0);
+					gEngfuncs.pTriAPI->End();
+				}
 
 				frame++;
 
@@ -318,12 +385,19 @@ int CHudRadarModern::Draw(float time)
 			xOut += xRightStep;
 			yOut += yRightStep;
 		}
-		//glDisable(GL_SCISSOR_TEST);
-		if (g_iXash)
-			gRenderAPI.GL_Scissor(0, 0, 0, 0, 0);
-	}
 
-	DrawUtils::DrawOutlinedRect(sx / gHUD.m_flScale, sy / gHUD.m_flScale, wide / gHUD.m_flScale, tall / gHUD.m_flScale, 0, 0, 0, 255);
+		if (isCircle)
+		{
+			DrawCircleBorder(cx, cy, radius, borderThickness, 0, 0, 0, 235);
+			DrawCircleBorder(cx, cy, radius - borderThickness, std::max(1.0f, 0.75f * gHUD.m_flScale), 255, 255, 255, 45);
+		}
+		else
+		{
+			if (g_iXash)
+				gRenderAPI.GL_Scissor(0, 0, 0, 0, 0);
+			DrawUtils::DrawOutlinedRect(sx / gHUD.m_flScale, sy / gHUD.m_flScale, wide / gHUD.m_flScale, tall / gHUD.m_flScale, 0, 0, 0, 255);
+		}
+	}
 
 	// TODO : localization
 
@@ -663,11 +737,41 @@ bool CHudRadarModern::CalcPoint(float *origin, int &screenX, int &screenY, int &
 	float zoom = 10;
 	bool scaled = false;
 
-	screenX = (wide / 2) + (x / zoom) * m_OverviewData.zoom;
-	screenY = (tall / 2) + (y / zoom) * m_OverviewData.zoom;
+	float rawX = (wide / 2) + (x / zoom) * m_OverviewData.zoom;
+	float rawY = (tall / 2) + (y / zoom) * m_OverviewData.zoom;
 
 	bool result = false;
 	float scalleRate = (1 / 1.2);
+
+	if (cl_newradar_circle->value != 0.0f)
+	{
+		const float cx = wide * 0.5f;
+		const float cy = tall * 0.5f;
+		const float radius = wide * 0.5f;
+		const float borderThickness = std::max(1.5f, 1.5f * gHUD.m_flScale);
+		const float relX = rawX - cx;
+		const float relY = rawY - cy;
+		const float dist = sqrtf(relX * relX + relY * relY);
+		float maxDist = std::max(1.0f, radius - borderThickness - scale * gHUD.m_flScale - 1.0f);
+
+		if (dist > maxDist)
+		{
+			result = true;
+			scale *= scalleRate;
+			maxDist = std::max(1.0f, radius - borderThickness - scale * gHUD.m_flScale - 1.0f);
+			screenX = (int)(cx + (relX / dist) * maxDist);
+			screenY = (int)(cy + (relY / dist) * maxDist);
+		}
+		else
+		{
+			screenX = (int)rawX;
+			screenY = (int)rawY;
+		}
+		return result;
+	}
+
+	screenX = rawX;
+	screenY = rawY;
 
 	if (screenX < 0 + scale)
 	{
@@ -750,5 +854,179 @@ void CHudRadarModern::DrawSprite(int x, int y, HSPRITE hspr, float yaw, int scal
 	gEngfuncs.pTriAPI->Vertex3f(x + right.x * -scale + forward.x * -scale, y + right.y * -scale + forward.y * -scale, 0);
 	gEngfuncs.pTriAPI->TexCoord2f(1, 1);
 	gEngfuncs.pTriAPI->Vertex3f(x + right.x * -scale + forward.x * scale, y + right.y * -scale + forward.y * scale, 0);
+	gEngfuncs.pTriAPI->End();
+}
+
+void CHudRadarModern::DrawCircleFill(float cx, float cy, float radius, int r, int g, int b, int a)
+{
+	if (!m_iWhiteTex || radius <= 0.0f || a <= 0)
+		return;
+
+	const RadarCircleTable &table = GetRadarCircleTable();
+
+	gEngfuncs.pTriAPI->RenderMode(kRenderTransTexture);
+	gEngfuncs.pTriAPI->CullFace(TRI_NONE);
+	gRenderAPI.GL_SelectTexture(0);
+	gRenderAPI.GL_Bind(0, m_iWhiteTex);
+	gEngfuncs.pTriAPI->Color4ub(r, g, b, a);
+
+	gEngfuncs.pTriAPI->Begin(TRI_TRIANGLE_FAN);
+	gEngfuncs.pTriAPI->TexCoord2f(0.5f, 0.5f);
+	gEngfuncs.pTriAPI->Vertex3f(cx, cy, 0.0f);
+	for (int i = 0; i <= RADAR_CIRCLE_SEGMENTS; i++)
+	{
+		const int idx = i % RADAR_CIRCLE_SEGMENTS;
+		gEngfuncs.pTriAPI->TexCoord2f(0.5f, 0.5f);
+		gEngfuncs.pTriAPI->Vertex3f(cx + table.ux[idx] * radius, cy + table.uy[idx] * radius, 0.0f);
+	}
+	gEngfuncs.pTriAPI->End();
+}
+
+void CHudRadarModern::DrawCircleBorder(float cx, float cy, float outerRadius, float thickness, int r, int g, int b, int a)
+{
+	if (!m_iWhiteTex || outerRadius <= 0.0f || thickness <= 0.0f || a <= 0)
+		return;
+
+	const float innerRadius = std::max(0.0f, outerRadius - thickness);
+	const RadarCircleTable &table = GetRadarCircleTable();
+
+	gEngfuncs.pTriAPI->RenderMode(kRenderTransTexture);
+	gEngfuncs.pTriAPI->CullFace(TRI_NONE);
+	gRenderAPI.GL_SelectTexture(0);
+	gRenderAPI.GL_Bind(0, m_iWhiteTex);
+	gEngfuncs.pTriAPI->Color4ub(r, g, b, a);
+
+	gEngfuncs.pTriAPI->Begin(TRI_TRIANGLES);
+	for (int i = 0; i < RADAR_CIRCLE_SEGMENTS; i++)
+	{
+		const int next = (i + 1) % RADAR_CIRCLE_SEGMENTS;
+		const float ax0 = cx + table.ux[i] * innerRadius;
+		const float ay0 = cy + table.uy[i] * innerRadius;
+		const float bx0 = cx + table.ux[i] * outerRadius;
+		const float by0 = cy + table.uy[i] * outerRadius;
+		const float ax1 = cx + table.ux[next] * innerRadius;
+		const float ay1 = cy + table.uy[next] * innerRadius;
+		const float bx1 = cx + table.ux[next] * outerRadius;
+		const float by1 = cy + table.uy[next] * outerRadius;
+
+		gEngfuncs.pTriAPI->TexCoord2f(0.5f, 0.5f);
+		gEngfuncs.pTriAPI->Vertex3f(ax0, ay0, 0.0f);
+		gEngfuncs.pTriAPI->TexCoord2f(0.5f, 0.5f);
+		gEngfuncs.pTriAPI->Vertex3f(bx0, by0, 0.0f);
+		gEngfuncs.pTriAPI->TexCoord2f(0.5f, 0.5f);
+		gEngfuncs.pTriAPI->Vertex3f(bx1, by1, 0.0f);
+
+		gEngfuncs.pTriAPI->TexCoord2f(0.5f, 0.5f);
+		gEngfuncs.pTriAPI->Vertex3f(ax0, ay0, 0.0f);
+		gEngfuncs.pTriAPI->TexCoord2f(0.5f, 0.5f);
+		gEngfuncs.pTriAPI->Vertex3f(bx1, by1, 0.0f);
+		gEngfuncs.pTriAPI->TexCoord2f(0.5f, 0.5f);
+		gEngfuncs.pTriAPI->Vertex3f(ax1, ay1, 0.0f);
+	}
+	gEngfuncs.pTriAPI->End();
+}
+
+void CHudRadarModern::DrawClippedMapTile(float cx, float cy, float radius, const float verts[4][4])
+{
+	float minX = verts[0][0], maxX = verts[0][0];
+	float minY = verts[0][1], maxY = verts[0][1];
+	bool allInside = true;
+	const float radiusSq = radius * radius;
+
+	for (int i = 0; i < 4; i++)
+	{
+		const float vx = verts[i][0];
+		const float vy = verts[i][1];
+		if (vx < minX) minX = vx;
+		if (vx > maxX) maxX = vx;
+		if (vy < minY) minY = vy;
+		if (vy > maxY) maxY = vy;
+
+		const float dx = vx - cx;
+		const float dy = vy - cy;
+		if (dx * dx + dy * dy > radiusSq)
+			allInside = false;
+	}
+
+	if (maxX < cx - radius || minX > cx + radius || maxY < cy - radius || minY > cy + radius)
+		return;
+
+	if (allInside)
+	{
+		gEngfuncs.pTriAPI->Begin(TRI_QUADS);
+		for (int i = 0; i < 4; i++)
+		{
+			gEngfuncs.pTriAPI->TexCoord2f(verts[i][2], verts[i][3]);
+			gEngfuncs.pTriAPI->Vertex3f(verts[i][0], verts[i][1], 0.0f);
+		}
+		gEngfuncs.pTriAPI->End();
+		return;
+	}
+
+	constexpr int MAX_CLIP_VERTS = 64;
+	RadarClipVert bufA[MAX_CLIP_VERTS];
+	RadarClipVert bufB[MAX_CLIP_VERTS];
+	RadarClipVert *inPoly = bufA;
+	RadarClipVert *outPoly = bufB;
+	int inCount = 4;
+
+	for (int i = 0; i < 4; i++)
+		inPoly[i] = { verts[i][0], verts[i][1], verts[i][2], verts[i][3] };
+
+	const RadarCircleTable &table = GetRadarCircleTable();
+	const float edgeOffset = radius * table.cosHalfStep;
+
+	for (int edge = 0; edge < RADAR_CIRCLE_SEGMENTS && inCount >= 3; edge++)
+	{
+		const float enx = table.nx[edge];
+		const float eny = table.ny[edge];
+		int outCount = 0;
+
+		RadarClipVert prev = inPoly[inCount - 1];
+		float prevDist = enx * (prev.x - cx) + eny * (prev.y - cy) + edgeOffset;
+		bool prevInside = (prevDist >= 0.0f);
+
+		for (int i = 0; i < inCount; i++)
+		{
+			const RadarClipVert curr = inPoly[i];
+			const float currDist = enx * (curr.x - cx) + eny * (curr.y - cy) + edgeOffset;
+			const bool currInside = (currDist >= 0.0f);
+
+			if (currInside != prevInside)
+			{
+				const float denom = prevDist - currDist;
+				const float t = (denom != 0.0f) ? (prevDist / denom) : 0.0f;
+				if (outCount < MAX_CLIP_VERTS)
+				{
+					outPoly[outCount++] = {
+						prev.x + t * (curr.x - prev.x),
+						prev.y + t * (curr.y - prev.y),
+						prev.u + t * (curr.u - prev.u),
+						prev.v + t * (curr.v - prev.v)
+					};
+				}
+			}
+
+			if (currInside && outCount < MAX_CLIP_VERTS)
+				outPoly[outCount++] = curr;
+
+			prev = curr;
+			prevDist = currDist;
+			prevInside = currInside;
+		}
+
+		std::swap(inPoly, outPoly);
+		inCount = outCount;
+	}
+
+	if (inCount < 3)
+		return;
+
+	gEngfuncs.pTriAPI->Begin(TRI_TRIANGLE_FAN);
+	for (int i = 0; i < inCount; i++)
+	{
+		gEngfuncs.pTriAPI->TexCoord2f(inPoly[i].u, inPoly[i].v);
+		gEngfuncs.pTriAPI->Vertex3f(inPoly[i].x, inPoly[i].y, 0.0f);
+	}
 	gEngfuncs.pTriAPI->End();
 }
