@@ -24,8 +24,6 @@ public:
 	void SecondaryAttack() override;
 	void Reload() override;
 	void WeaponIdle() override;
-	void Inspect() override;
-    virtual int GetInspectTime() override { return 15;}
 	BOOL UseDecrement() override {
 #ifdef CLIENT_WEAPONS
 		return TRUE;
@@ -39,7 +37,6 @@ public:
 	void G3SG1Fire(float flSpread, float flCycleTime, BOOL fUseAutoAim);
 
 	int m_iShell;
-	int m_NextInspect;
 
 private:
 	unsigned short m_usFireG3SG1;

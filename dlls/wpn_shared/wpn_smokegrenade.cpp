@@ -25,8 +25,7 @@ enum smokegrenade_e
 	SMOKEGRENADE_IDLE,
 	SMOKEGRENADE_PINPULL,
 	SMOKEGRENADE_THROW,
-	SMOKEGRENADE_DRAW,
-	INSPECT
+	SMOKEGRENADE_DRAW
 };
 
 LINK_ENTITY_TO_CLASS(weapon_smokegrenade, CSmokeGrenade)
@@ -276,19 +275,5 @@ void CSmokeGrenade::WeaponIdle(void)
 BOOL CSmokeGrenade::CanDeploy(void)
 {
 	return m_pPlayer->m_rgAmmo[m_iPrimaryAmmoType] != 0;
-}
-
-void CSmokeGrenade::Inspect(void)
-{
-
-    if (!m_fInReload)
-    {
-        if (gpGlobals->time > m_NextInspect)
-        {
-              SendWeaponAnim(INSPECT, UseDecrement() != FALSE);
-            m_NextInspect = gpGlobals->time + GetInspectTime();
-            m_flTimeWeaponIdle = UTIL_WeaponTimeBase() + GetInspectTime();
-        }
-    }
 }
 

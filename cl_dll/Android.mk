@@ -193,6 +193,7 @@ LOCAL_SRC_FILES := \
 	./csldr_fov.cpp \
 	./csldr_camera.cpp \
 	./csldr_crosshair.cpp \
+	./csldr_inspect.cpp \
 	
 
 include $(BUILD_SHARED_LIBRARY)

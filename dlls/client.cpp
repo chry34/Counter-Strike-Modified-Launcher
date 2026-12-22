@@ -2894,18 +2894,6 @@ void EXT_FUNC ClientCommand(edict_t *pEntity)
 			Host_Say(pEntity, 0);
 		}
 	}
-	else if (FStrEq(pcmd, "inspect"))
-    {
-        if (gpGlobals->time >= player->m_flLastCommandTime[7])
-            {
-                player->m_flLastCommandTime[7] = gpGlobals->time + 0.3f;
-                //if (!player->m_bIsZombie)
-             {
-                    if(player->m_pActiveItem != NULL)
-                    player->m_pActiveItem->Inspect();
-              }
-         }
-    }
 	else if (FStrEq(pcmd, "say_team"))
 	{
 		if (gpGlobals->time >= player->m_flLastCommandTime[1])

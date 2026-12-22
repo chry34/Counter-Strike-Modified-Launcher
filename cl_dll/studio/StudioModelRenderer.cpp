@@ -42,6 +42,7 @@
 
 #include "com_weapons.h"
 #include "csldr_studio_cache.h"
+#include "csldr_inspect.h"
 
 extern CGameStudioModelRenderer g_StudioRenderer;
 extern engine_studio_api_t IEngineStudio;
@@ -885,6 +886,10 @@ void CStudioModelRenderer::StudioMergeBones(model_t *m_pSubModel)
 int CStudioModelRenderer::StudioDrawModel(int flags)
 {
 	m_pCurrentEntity = IEngineStudio.GetCurrentEntity();
+
+	/* think about inspecting now since we're about to draw the vm */
+	if (m_pCurrentEntity == gEngfuncs.GetViewModel())
+		CSLDR_InspectThink();
 
 	IEngineStudio.GetTimes(&m_nFrameCount, &m_clTime, &m_clOldTime);
 	IEngineStudio.GetViewInfo(m_vRenderOrigin, m_vUp, m_vRight, m_vNormal);

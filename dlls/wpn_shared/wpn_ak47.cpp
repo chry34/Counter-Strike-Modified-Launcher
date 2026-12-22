@@ -27,8 +27,7 @@ enum ak47_e
 	AK47_DRAW,
 	AK47_SHOOT1,
 	AK47_SHOOT2,
-	AK47_SHOOT3,
-	INSPECT
+	AK47_SHOOT3
 };
 
 LINK_ENTITY_TO_CLASS(weapon_ak47, CAK47)
@@ -171,20 +170,6 @@ void CAK47::Reload(void)
 		m_iShotsFired = 0;
 		m_bDelayFire = false;
 	}
-}
-
-void CAK47::Inspect(void)
-{
-
-    if (!m_fInReload)
-    {
-        if (gpGlobals->time > m_NextInspect)
-        {
-              SendWeaponAnim(INSPECT, UseDecrement() != FALSE);
-            m_NextInspect = gpGlobals->time + GetInspectTime();
-            m_flTimeWeaponIdle = UTIL_WeaponTimeBase() + GetInspectTime();
-        }
-    }
 }
 
 void CAK47::WeaponIdle(void)

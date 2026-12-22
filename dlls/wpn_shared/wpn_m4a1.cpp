@@ -35,9 +35,7 @@ enum m4a1_e
 	M4A1_UNSIL_SHOOT3,
 	M4A1_UNSIL_RELOAD,
 	M4A1_UNSIL_DRAW,
-	M4A1_DETACH_SILENCER,
-	INSPECT,
-	INSPECT_UNSIL
+	M4A1_DETACH_SILENCER
 };
 
 LINK_ENTITY_TO_CLASS(weapon_m4a1, CM4A1)
@@ -256,19 +254,3 @@ void CM4A1::WeaponIdle(void)
 		SendWeaponAnim(M4A1_UNSIL_IDLE, UseDecrement() != FALSE);
 }
 
-void CM4A1::Inspect(void)
-{
-    if (!m_fInReload)
-    {
-        if (gpGlobals->time > m_NextInspect & WPNSTATE_USP_SILENCED)
-        {
-        	if (m_iWeaponState & WPNSTATE_M4A1_SILENCED) {
-            SendWeaponAnim(INSPECT, UseDecrement() != FALSE);
-            } else {
-            SendWeaponAnim(INSPECT_UNSIL, UseDecrement() != FALSE);
-            }
-            m_NextInspect = gpGlobals->time + GetInspectTime();
-            m_flTimeWeaponIdle = UTIL_WeaponTimeBase() + GetInspectTime();
-            }
-    }
-}

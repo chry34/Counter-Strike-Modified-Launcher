@@ -27,8 +27,7 @@ enum sg552_e
 	SG552_DRAW,
 	SG552_SHOOT1,
 	SG552_SHOOT2,
-	SG552_SHOOT3,
-	INSPECT
+	SG552_SHOOT3
 };
 
 LINK_ENTITY_TO_CLASS(weapon_sg552, CSG552)
@@ -199,20 +198,6 @@ void CSG552::WeaponIdle(void)
 
 	m_flTimeWeaponIdle = UTIL_WeaponTimeBase() + 20;
 	SendWeaponAnim(SG552_IDLE1, UseDecrement() != FALSE);
-}
-
-void CSG552::Inspect(void)
-{
-
-    if (!m_fInReload)
-    {
-        if (gpGlobals->time > m_NextInspect)
-        {
-              SendWeaponAnim(INSPECT, UseDecrement() != FALSE);
-            m_NextInspect = gpGlobals->time + GetInspectTime();
-            m_flTimeWeaponIdle = UTIL_WeaponTimeBase() + GetInspectTime();
-        }
-    }
 }
 
 float CSG552::GetMaxSpeed(void)

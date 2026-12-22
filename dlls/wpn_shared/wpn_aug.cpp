@@ -27,8 +27,7 @@ enum aug_e
 	AUG_DRAW,
 	AUG_SHOOT1,
 	AUG_SHOOT2,
-	AUG_SHOOT3,
-	INSPECT
+	AUG_SHOOT3
 };
 
 LINK_ENTITY_TO_CLASS(weapon_aug, CAUG)
@@ -187,20 +186,6 @@ void CAUG::Reload(void)
 		m_iShotsFired = 0;
 		m_bDelayFire = false;
 	}
-}
-
-void CAUG::Inspect(void)
-{
-
-    if (!m_fInReload)
-    {
-        if (gpGlobals->time > m_NextInspect)
-        {
-              SendWeaponAnim(INSPECT, UseDecrement() != FALSE);
-            m_NextInspect = gpGlobals->time + GetInspectTime();
-            m_flTimeWeaponIdle = UTIL_WeaponTimeBase() + GetInspectTime();
-        }
-    }
 }
 
 void CAUG::WeaponIdle(void)

@@ -27,8 +27,7 @@ enum mp5n_e
 	MP5N_DRAW,
 	MP5N_SHOOT1,
 	MP5N_SHOOT2,
-	MP5N_SHOOT3,
-	INSPECT
+	MP5N_SHOOT3
 };
 
 LINK_ENTITY_TO_CLASS(weapon_mp5navy, CMP5N)
@@ -182,16 +181,3 @@ void CMP5N::WeaponIdle(void)
 	SendWeaponAnim(MP5N_IDLE1, UseDecrement() != FALSE);
 }
 
-void CMP5N::Inspect(void)
-{
-
-    if (!m_fInReload)
-    {
-        if (gpGlobals->time > m_NextInspect)
-        {
-              SendWeaponAnim(INSPECT, UseDecrement() != FALSE);
-            m_NextInspect = gpGlobals->time + GetInspectTime();
-            m_flTimeWeaponIdle = UTIL_WeaponTimeBase() + GetInspectTime();
-        }
-    }
-}

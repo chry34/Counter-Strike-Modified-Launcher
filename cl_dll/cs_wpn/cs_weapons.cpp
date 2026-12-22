@@ -36,6 +36,7 @@
 
 #include "hud_iface.h"
 #include "com_weapons.h"
+#include "csldr_inspect.h"
 #include "demo.h"
 
 #include "cl_entity.h"
@@ -1131,6 +1132,18 @@ void HUD_WeaponsPostThink( local_state_s *from, local_state_s *to, usercmd_t *cm
 
 		lasthealth = to->client.health;
 	}
+
+	// Keep CSLDR inspect in sync with the predicted weapon state.
+	int inspectWeaponId = from->client.m_iId;
+	bool inReload = false;
+	bool inSpecialReload = false;
+	if ( inspectWeaponId > WEAPON_NONE && inspectWeaponId < MAX_WEAPONS )
+	{
+		weapon_data_t *wd = from->weapondata + inspectWeaponId;
+		inReload = wd->m_fInReload != 0;
+		inSpecialReload = wd->m_fInSpecialReload != 0;
+	}
+	CSLDR_InspectUpdate( inspectWeaponId, inReload, inSpecialReload );
 
 	// We are not predicting the current weapon, just bow out here.
 	if ( !pWeapon )

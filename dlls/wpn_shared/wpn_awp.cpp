@@ -27,8 +27,7 @@ enum awp_e
 	AWP_SHOOT2,
 	AWP_SHOOT3,
 	AWP_RELOAD,
-	AWP_DRAW,
-	INSPECT
+	AWP_DRAW
 };
 
 LINK_ENTITY_TO_CLASS(weapon_awp, CAWP)
@@ -207,20 +206,6 @@ void CAWP::WeaponIdle(void)
 		m_flTimeWeaponIdle = UTIL_WeaponTimeBase() + 60;
 		SendWeaponAnim(AWP_IDLE, UseDecrement() != FALSE);
 	}
-}
-
-void CAWP::Inspect(void)
-{
-
-    if (!m_fInReload)
-    {
-        if (gpGlobals->time > m_NextInspect)
-        {
-              SendWeaponAnim(INSPECT, UseDecrement() != FALSE);
-            m_NextInspect = gpGlobals->time + GetInspectTime();
-            m_flTimeWeaponIdle = UTIL_WeaponTimeBase() + GetInspectTime();
-        }
-    }
 }
 
 float CAWP::GetMaxSpeed(void)

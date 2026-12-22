@@ -11,7 +11,7 @@ An open-source Counter Strike 1.6 Launcher that includes features that the game 
 - Countdown tick sound from `misc/tick.wav`
 - Transparent Pause Menu
 - Ported [CSLDR](https://github.com/mikkokko/csldr) Features (Partially)
-- Weapon inspect via `inspect`
+- Weapon inspect via `lookat` (CSLDR)
 
 ## Note
 - For game files, you can use other existing cs1.6 gamefiles (even with mods) in order to play the mod. You can use Shizuku and Zarchiver or MT Manager to copy `cstrike` and `valve` folder in `Android/data/com.counterstrike/files`

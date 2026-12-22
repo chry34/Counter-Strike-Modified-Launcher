@@ -21,8 +21,6 @@ public:
 	int iItemSlot() override { return PISTOL_SLOT; }
 	void PrimaryAttack() override;
 	void SecondaryAttack() override;
-	void Inspect() override;
-    virtual int GetInspectTime() override { return 10;}
 	void Reload() override;
 	void WeaponIdle() override;
 	BOOL UseDecrement() override {
@@ -39,7 +37,6 @@ public:
 	void DEAGLEFire(float flSpread, float flCycleTime, BOOL fUseSemi);
 
 	int m_iShell;
-	int m_NextInspect;
 
 private:
 	unsigned short m_usFireDeagle;

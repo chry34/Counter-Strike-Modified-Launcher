@@ -29,8 +29,7 @@ enum m3_e
 	M3_PUMP,
 	M3_START_RELOAD,
 	M3_DRAW,
-	M3_HOLSTER,
-	INSPECT
+	M3_HOLSTER
 };
 
 LINK_ENTITY_TO_CLASS(weapon_m3, CM3)
@@ -230,16 +229,3 @@ void CM3::WeaponIdle(void)
 	}
 }
 
-void CM3::Inspect(void)
-{
-
-    if (!m_fInReload)
-    {
-        if (gpGlobals->time > m_NextInspect)
-        {
-              SendWeaponAnim(INSPECT, UseDecrement() != FALSE);
-            m_NextInspect = gpGlobals->time + GetInspectTime();
-            m_flTimeWeaponIdle = UTIL_WeaponTimeBase() + GetInspectTime();
-        }
-    }
-}

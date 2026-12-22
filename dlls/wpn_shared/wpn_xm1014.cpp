@@ -28,8 +28,7 @@ enum xm1014_e
 	XM1014_RELOAD,
 	XM1014_PUMP,
 	XM1014_START_RELOAD,
-	XM1014_DRAW,
-	INSPECT
+	XM1014_DRAW
 };
 
 LINK_ENTITY_TO_CLASS(weapon_xm1014, CXM1014)
@@ -229,16 +228,3 @@ void CXM1014::WeaponIdle(void)
 	}
 }
 
-void CXM1014::Inspect(void)
-{
-
-    if (!m_fInReload)
-    {
-        if (gpGlobals->time > m_NextInspect)
-        {
-              SendWeaponAnim(INSPECT, UseDecrement() != FALSE);
-            m_NextInspect = gpGlobals->time + GetInspectTime();
-            m_flTimeWeaponIdle = UTIL_WeaponTimeBase() + GetInspectTime();
-        }
-    }
-}

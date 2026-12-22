@@ -32,8 +32,7 @@ enum c4_e
 	C4_IDLE1,
 	C4_DRAW,
 	C4_DROP,
-	C4_ARM,
-	INSPECT
+	C4_ARM
 };
 
 LINK_ENTITY_TO_CLASS(weapon_c4, CC4)
@@ -344,19 +343,5 @@ void CC4::Use(CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType, f
 		pPlayer->m_pentCurBombTarget = target;
 		SUB_Remove();
 	}
-}
-
-void CC4::Inspect(void)
-{
-
-    if (!m_fInReload)
-    {
-        if (gpGlobals->time > m_NextInspect)
-        {
-              SendWeaponAnim(INSPECT, UseDecrement() != FALSE);
-            m_NextInspect = gpGlobals->time + GetInspectTime();
-            m_flTimeWeaponIdle = UTIL_WeaponTimeBase() + GetInspectTime();
-        }
-    }
 }
 

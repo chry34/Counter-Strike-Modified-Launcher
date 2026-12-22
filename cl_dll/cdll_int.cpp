@@ -34,6 +34,7 @@
 #include "cl_entity.h"
 #include "cdll_exp.h"
 #include "csldr_studio_cache.h"
+#include "csldr_inspect.h"
 
 extern "C"
 {
@@ -197,6 +198,7 @@ void DLLEXPORT HUD_Init( void )
 	InitInput();
 	gHUD.Init();
 	gEngfuncs.pfnAddCommand( "studio_config_flush", CSLDR_StudioConfigFlush_f );
+	CSLDR_InspectInit();
 	gEngfuncs.pfnAddCommand( "cl_ct_color", CL_CTColor_f );
 	gEngfuncs.pfnAddCommand( "cl_t_color", CL_TColor_f );
 	CVAR_CREATE( "cl_showlegs_shift", "22", FCVAR_ARCHIVE );

@@ -38,8 +38,7 @@ enum glock18_e
 	GLOCK18_HOLSTER,
 	GLOCK18_ADD_SILENCER,
 	GLOCK18_DRAW2,
-	GLOCK18_RELOAD2,
-	INSPECT
+	GLOCK18_RELOAD2
 };
 
 enum glock18_shield_e
@@ -324,16 +323,3 @@ void CGLOCK18::WeaponIdle(void)
 	}
 }
 
-void CGLOCK18::Inspect(void)
-{
-
-    if (!m_fInReload)
-    {
-        if (gpGlobals->time > m_NextInspect)
-        {
-              SendWeaponAnim(INSPECT, UseDecrement() != FALSE);
-            m_NextInspect = gpGlobals->time + GetInspectTime();
-            m_flTimeWeaponIdle = UTIL_WeaponTimeBase() + GetInspectTime();
-        }
-    }
-}

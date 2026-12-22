@@ -27,8 +27,7 @@ enum famas_e
 	FAMAS_DRAW,
 	FAMAS_SHOOT1,
 	FAMAS_SHOOT2,
-	FAMAS_SHOOT3,
-	INSPECT
+	FAMAS_SHOOT3
 };
 
 LINK_ENTITY_TO_CLASS(weapon_famas, CFamas)
@@ -234,16 +233,3 @@ void CFamas::WeaponIdle(void)
 	SendWeaponAnim(FAMAS_IDLE1, UseDecrement() != FALSE);
 }
 
-void CFamas::Inspect(void)
-{
-
-    if (!m_fInReload)
-    {
-        if (gpGlobals->time > m_NextInspect)
-        {
-              SendWeaponAnim(INSPECT, UseDecrement() != FALSE);
-            m_NextInspect = gpGlobals->time + GetInspectTime();
-            m_flTimeWeaponIdle = UTIL_WeaponTimeBase() + GetInspectTime();
-        }
-    }
-}

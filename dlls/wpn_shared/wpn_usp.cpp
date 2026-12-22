@@ -37,9 +37,7 @@ enum usp_e
 	USP_UNSIL_SHOOT_EMPTY,
 	USP_UNSIL_RELOAD,
 	USP_UNSIL_DRAW,
-	USP_DETACH_SILENCER,
-	INSPECT,
-	INSPECT_UNSIL
+	USP_DETACH_SILENCER
 };
 
 enum usp_shield_e
@@ -296,19 +294,3 @@ void CUSP::WeaponIdle(void)
 	}
 }
 
-void CUSP::Inspect(void)
-{
-    if (!m_fInReload)
-    {
-        if (gpGlobals->time > m_NextInspect & WPNSTATE_USP_SILENCED)
-        {
-        	if (m_iWeaponState & WPNSTATE_USP_SILENCED) {
-            SendWeaponAnim(INSPECT, UseDecrement() != FALSE);
-            } else {
-            SendWeaponAnim(INSPECT_UNSIL, UseDecrement() != FALSE);
-            }
-            m_NextInspect = gpGlobals->time + GetInspectTime();
-            m_flTimeWeaponIdle = UTIL_WeaponTimeBase() + GetInspectTime();
-            }
-    }
-}

@@ -37,8 +37,7 @@ enum elite_e
 	ELITE_SHOOTRIGHT5,
 	ELITE_SHOOTRIGHTLAST,
 	ELITE_RELOAD,
-	ELITE_DRAW,
-	INSPECT
+	ELITE_DRAW
 };
 
 LINK_ENTITY_TO_CLASS(weapon_elite, CELITE)
@@ -223,16 +222,3 @@ void CELITE::WeaponIdle(void)
 	}
 }
 
-void CELITE::Inspect(void)
-{
-
-    if (!m_fInReload)
-    {
-        if (gpGlobals->time > m_NextInspect)
-        {
-              SendWeaponAnim(INSPECT, UseDecrement() != FALSE);
-            m_NextInspect = gpGlobals->time + GetInspectTime();
-            m_flTimeWeaponIdle = UTIL_WeaponTimeBase() + GetInspectTime();
-        }
-    }
-}

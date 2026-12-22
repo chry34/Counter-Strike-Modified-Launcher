@@ -27,8 +27,7 @@ enum p90_e
 	P90_DRAW,
 	P90_SHOOT1,
 	P90_SHOOT2,
-	P90_SHOOT3,
-	INSPECT
+	P90_SHOOT3
 };
 
 LINK_ENTITY_TO_CLASS(weapon_p90, CP90)
@@ -186,16 +185,3 @@ void CP90::WeaponIdle(void)
 	SendWeaponAnim(P90_IDLE1, UseDecrement() != FALSE);
 }
 
-void CP90::Inspect(void)
-{
-
-    if (!m_fInReload)
-    {
-        if (gpGlobals->time > m_NextInspect)
-        {
-              SendWeaponAnim(INSPECT, UseDecrement() != FALSE);
-            m_NextInspect = gpGlobals->time + GetInspectTime();
-            m_flTimeWeaponIdle = UTIL_WeaponTimeBase() + GetInspectTime();
-        }
-    }
-}

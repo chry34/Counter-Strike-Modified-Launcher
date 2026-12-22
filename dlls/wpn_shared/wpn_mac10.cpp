@@ -27,8 +27,7 @@ enum mac10_e
 	MAC10_DRAW,
 	MAC10_SHOOT1,
 	MAC10_SHOOT2,
-	MAC10_SHOOT3,
-	INSPECT
+	MAC10_SHOOT3
 };
 
 LINK_ENTITY_TO_CLASS(weapon_mac10, CMAC10)
@@ -182,16 +181,3 @@ void CMAC10::WeaponIdle(void)
 	SendWeaponAnim(MAC10_IDLE1, UseDecrement() != FALSE);
 }
 
-void CMAC10::Inspect(void)
-{
-
-    if (!m_fInReload)
-    {
-        if (gpGlobals->time > m_NextInspect)
-        {
-              SendWeaponAnim(INSPECT, UseDecrement() != FALSE);
-            m_NextInspect = gpGlobals->time + GetInspectTime();
-            m_flTimeWeaponIdle = UTIL_WeaponTimeBase() + GetInspectTime();
-        }
-    }
-}

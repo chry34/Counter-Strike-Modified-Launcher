@@ -26,8 +26,7 @@ enum scout_e
 	SCOUT_SHOOT,
 	SCOUT_SHOOT2,
 	SCOUT_RELOAD,
-	SCOUT_DRAW,
-	INSPECT
+	SCOUT_DRAW
 };
 
 LINK_ENTITY_TO_CLASS(weapon_scout, CSCOUT)
@@ -204,20 +203,6 @@ void CSCOUT::WeaponIdle(void)
 	}
 }
 
-void CSCOUT::Inspect(void)
-{
-
-    if (!m_fInReload)
-    {
-        if (gpGlobals->time > m_NextInspect)
-        {
-              SendWeaponAnim(INSPECT, UseDecrement() != FALSE);
-            m_NextInspect = gpGlobals->time + GetInspectTime();
-            m_flTimeWeaponIdle = UTIL_WeaponTimeBase() + GetInspectTime();
-        }
-    }
-}
-
 float CSCOUT::GetMaxSpeed(void)
 {
 	if (m_pPlayer->m_iFOV == 90)
@@ -225,5 +210,4 @@ float CSCOUT::GetMaxSpeed(void)
 
 	return 220;
 }
-
 

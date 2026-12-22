@@ -159,6 +159,7 @@ set (CLDLL_SOURCES
 	./csldr_fov.cpp
 	./csldr_camera.cpp
 	./csldr_crosshair.cpp
+	./csldr_inspect.cpp
 
 	${PLAYERMOVE_SRCS}
 	${HUD_SRCS}
