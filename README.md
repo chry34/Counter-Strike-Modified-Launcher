@@ -1,8 +1,6 @@
 ## Counter Strike Modified Launcher
 An open-source Counter Strike 1.6 Launcher that includes features that the game doesn't have
 
-The mod is under beta stage so you might face some bugs. More features will be added soon!
-
 ## Features
 - arm64-v8a and Android 16+ Support
 - CS2 Legs via `cl_showlegs (0/1)` (EXPERIMENTAL)
@@ -13,6 +11,11 @@ The mod is under beta stage so you might face some bugs. More features will be a
 - Countdown tick sound from `misc/tick.wav`
 - Transparent Pause Menu
 - Ported [CSLDR](https://github.com/mikkokko/csldr) Features (Partially)
+
+## Note
+- For game files, you can use other existing cs1.6 gamefiles (even with mods) in order to play the mod. You can use Shizuku and Zarchiver or MT Manager to copy `cstrike` and `valve` folder in `Android/data/com.counterstrike/files`
+- The mod is under beta stage so you might face some bugs. More features will be added soon!
+- If you have suggestions, join [Community Discord Server!](https://discord.gg/u32dafZjha)
 
 ## Special Thanks
 - Bill FLX for 64bit Android Project and Source Code Fix
