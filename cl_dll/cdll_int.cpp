@@ -199,6 +199,7 @@ void DLLEXPORT HUD_Init( void )
 	gEngfuncs.pfnAddCommand( "studio_config_flush", CSLDR_StudioConfigFlush_f );
 	gEngfuncs.pfnAddCommand( "cl_ct_color", CL_CTColor_f );
 	gEngfuncs.pfnAddCommand( "cl_t_color", CL_TColor_f );
+	CVAR_CREATE( "cl_showlegs_shift", "22", FCVAR_ARCHIVE );
 	//Scheme_Init();
 }
 

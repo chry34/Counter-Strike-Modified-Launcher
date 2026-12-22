@@ -416,14 +416,21 @@ void CStudioModelRenderer::StudioSetUpTransform(int trivial_accept)
 		VectorCopy(m_pCurrentEntity->angles, angles);
 	}
 
-	// cl_showlegs: pull the local player model back so the camera sits outside
-	// of it. The engine clips everything above the legs, leaving only the legs
-	// visible when looking down.
-if (CVAR_GET_FLOAT("cl_showlegs") && m_pCurrentEntity == gEngfuncs.GetLocalPlayer())
+	// cl_showlegs: pull the local player model back along the actual view
+	// direction, and only while looking down. This keeps the legs anchored
+	// when strafing or walking backwards instead of sliding out of place.
+	cvar_t *pShowLegs = IEngineStudio.GetCvar("cl_showlegs");
+	if (pShowLegs && pShowLegs->value && m_pCurrentEntity == gEngfuncs.GetLocalPlayer())
 	{
-		float yaw = angles[YAW] * (3.14159265f / 180.0f);
-		modelpos[0] -= cos(yaw) * 18.0f;
-		modelpos[1] -= sin(yaw) * 18.0f;
+		float len = sqrt(m_vNormal[0] * m_vNormal[0] + m_vNormal[1] * m_vNormal[1]);
+		if (len > 0.001f)
+		{
+			// Constant view-relative pullback so the camera stays outside the
+			// body at any pitch (including looking up), without sliding sideways.
+			float shift = CVAR_GET_FLOAT("cl_showlegs_shift") / len;
+			modelpos[0] -= m_vNormal[0] * shift;
+			modelpos[1] -= m_vNormal[1] * shift;
+		}
 	}
 
 	angles[PITCH] = -angles[PITCH];
