@@ -279,6 +279,8 @@ void CHudHealth::DrawHealthBar( float flTime )
 	int HealthWidth;
 
 	GetPainColor( r, g, b, a );
+	if (CVAR_GET_FLOAT("cl_csshud"))
+		a = 255;
 	DrawUtils::ScaleColors(r, g, b, a );
 
 	// Only draw health if we have the suit.
@@ -289,6 +291,15 @@ void CHudHealth::DrawHealthBar( float flTime )
 
 		y = ScreenHeight - gHUD.m_iFontHeight - gHUD.m_iFontHeight / 2;
 		x = CrossWidth /2;
+
+		if (CVAR_GET_FLOAT("cl_csshud"))
+		{
+			int pad = max(2, gHUD.m_iFontHeight / 6);
+			int left = CrossWidth / 2 - pad;
+			int right = CrossWidth + HealthWidth / 2 + 3 * HealthWidth + pad;
+
+			DrawUtils::DrawCSHudBackdrop(left, y - pad, right - left, gHUD.m_iFontHeight + pad * 2);
+		}
 
 		SPR_Set(gHUD.GetSprite(m_HUD_cross), r, g, b);
 		SPR_DrawAdditive(0, x, y, &gHUD.GetSpriteRect(m_HUD_cross));

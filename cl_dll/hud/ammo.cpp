@@ -1191,6 +1191,8 @@ int CHudAmmo::Draw(float flTime)
 	AmmoWidth = gHUD.GetSpriteRect(gHUD.m_HUD_number_0).right - gHUD.GetSpriteRect(gHUD.m_HUD_number_0).left;
 
 	a = max( MIN_ALPHA, (int)m_fFade );
+	if (CVAR_GET_FLOAT("cl_csshud"))
+		a = 255;
 
 	if (m_fFade > 0)
 		m_fFade -= (gHUD.m_flTimeDelta * 20);
@@ -1201,6 +1203,18 @@ int CHudAmmo::Draw(float flTime)
 	// Does weapon have any ammo at all?
 	if (m_pWeapon->iAmmoType > 0)
 	{
+		if (CVAR_GET_FLOAT("cl_csshud"))
+		{
+			int pad = max(2, gHUD.m_iFontHeight / 6);
+			int iconW = m_pWeapon->rcAmmo.right - m_pWeapon->rcAmmo.left;
+			int barW = AmmoWidth / 10;
+			int shift = AmmoWidth / 2; // nudge the panel right so it doesn't cover the ammo HUD
+			int left = ScreenWidth - (8 * AmmoWidth) - iconW - pad + shift;
+			int right = ScreenWidth - (2 * AmmoWidth) + barW + pad + shift;
+
+			DrawUtils::DrawCSHudBackdrop(left, y - pad, right - left, gHUD.m_iFontHeight + pad * 2);
+		}
+
 		DrawUtils::UnpackRGB(r, g, b, RGB_YELLOWISH);
 		DrawUtils::ScaleColors(r, g, b, a);
 
@@ -1264,6 +1278,17 @@ int CHudAmmo::Draw(float flTime)
 		{
 			y -= gHUD.m_iFontHeight + gHUD.m_iFontHeight/4;
 			x = ScreenWidth - 4 * AmmoWidth - iIconWidth;
+
+			if (CVAR_GET_FLOAT("cl_csshud"))
+			{
+				int pad = max(2, gHUD.m_iFontHeight / 6);
+				int shift = AmmoWidth / 2;
+				int left = x - pad + shift;
+				int right = x + 3 * AmmoWidth + iIconWidth + pad + shift;
+
+				DrawUtils::DrawCSHudBackdrop(left, y - pad, right - left, gHUD.m_iFontHeight + pad * 2);
+			}
+
 			x = DrawUtils::DrawHudNumber(x, y, iFlags|DHN_3DIGITS, gWR.CountAmmo(pw->iAmmo2Type), r, g, b);
 
 			// Draw the ammo Icon

@@ -186,6 +186,7 @@ void CHud :: Init( void )
 
 	hud_textmode = CVAR_CREATE( "hud_textmode", "0", FCVAR_ARCHIVE );
 	hud_colored  = CVAR_CREATE( "hud_colored", "0", FCVAR_ARCHIVE );
+	CVAR_CREATE( "cl_csshud", "0", FCVAR_ARCHIVE ); // CSS-style translucent HUD backdrops
 	cl_righthand = CVAR_CREATE( "hand", "1", FCVAR_ARCHIVE );
 	cl_weather   = CVAR_CREATE( "cl_weather", "1", FCVAR_ARCHIVE );
 	cl_minmodels = CVAR_CREATE( "cl_minmodels", "0", FCVAR_ARCHIVE );

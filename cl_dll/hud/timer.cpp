@@ -89,13 +89,22 @@ int CHudTimer::Draw( float fTime )
 		DrawUtils::UnpackRGB( r, g, b, m_bPanicColorChange ? RGB_YELLOWISH : RGB_REDISH );
 	}
 
-	DrawUtils::ScaleColors( r, g, b, MIN_ALPHA );
+	DrawUtils::ScaleColors( r, g, b, CVAR_GET_FLOAT("cl_csshud") ? 255 : MIN_ALPHA );
 
     
     int iWatchWidth = gHUD.GetSpriteRect(m_HUD_timer).right - gHUD.GetSpriteRect(m_HUD_timer).left;
     
 	int x = ScreenWidth/2;
 	int y = ScreenHeight - 1.5 * gHUD.m_iFontHeight ;
+
+	if (CVAR_GET_FLOAT("cl_csshud"))
+	{
+		int pad = max(2, gHUD.m_iFontHeight / 6);
+		int digitWidth = gHUD.GetSpriteRect(gHUD.m_HUD_number_0).right - gHUD.GetSpriteRect(gHUD.m_HUD_number_0).left;
+		int right = x + iWatchWidth / 4 + 4 * digitWidth + digitWidth / 2 + pad;
+
+		DrawUtils::DrawCSHudBackdrop(x - pad, y - pad, right - (x - pad), gHUD.m_iFontHeight + pad * 2);
+	}
     
     SPR_Set(gHUD.GetSprite(m_HUD_timer), r, g, b);
     SPR_DrawAdditive(0, x, y, &gHUD.GetSpriteRect(m_HUD_timer));
@@ -167,6 +176,17 @@ int CHudProgressBar::Draw( float flTime )
 	if( m_szLocalizedHeader && m_szLocalizedHeader[0] )
 	{
 		int r, g, b;
+
+		if (CVAR_GET_FLOAT("cl_csshud"))
+		{
+			int pad = max(2, gHUD.GetCharHeight() / 6);
+			int top = ScreenHeight / 2 - pad;
+
+			DrawUtils::DrawCSHudBackdrop(ScreenWidth / 4 - pad, top,
+				ScreenWidth / 2 + pad * 2,
+				gHUD.GetCharHeight() + ScreenHeight / 30 + pad * 2);
+		}
+
 		DrawUtils::UnpackRGB( r, g, b, RGB_YELLOWISH );
 		DrawUtils::DrawHudString( ScreenWidth / 4, ScreenHeight / 2, ScreenWidth, (char*)m_szLocalizedHeader, r, g, b );
 
@@ -185,6 +205,14 @@ int CHudProgressBar::Draw( float flTime )
 		m_fPercent = 0.0f;
 		m_iFlags = 0;
 		return 1;
+	}
+
+	if (CVAR_GET_FLOAT("cl_csshud"))
+	{
+		int pad = max(2, gHUD.GetCharHeight() / 6);
+
+		DrawUtils::DrawCSHudBackdrop(ScreenWidth / 4 - pad, ScreenHeight * 2 / 3 - pad,
+			ScreenWidth / 2 + pad * 2, 10 + pad * 2);
 	}
 
 	DrawUtils::DrawRectangle( ScreenWidth/4, ScreenHeight*2/3, ScreenWidth/2, 10 );

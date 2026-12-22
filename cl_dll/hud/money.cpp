@@ -139,6 +139,8 @@ int CHudMoney::Draw(float flTime)
 	}
 
 	alphaBalance = 255 - interpolate * (255 - MIN_ALPHA);
+	if (CVAR_GET_FLOAT("cl_csshud"))
+		alphaBalance = 255;
 
 
 	DrawUtils::ScaleColors( r, g, b, alphaBalance );

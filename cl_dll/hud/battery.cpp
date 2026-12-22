@@ -115,10 +115,23 @@ int CHudBattery::Draw( float flTime )
 		a = MIN_ALPHA;
 	}
 
+	if (CVAR_GET_FLOAT("cl_csshud"))
+		a = 255;
+
 	DrawUtils::ScaleColors( r, g, b, a );
 	
 	y = ScreenHeight - gHUD.m_iFontHeight - gHUD.m_iFontHeight / 2;
 	x = ScreenWidth / 5;
+
+	if (CVAR_GET_FLOAT("cl_csshud"))
+	{
+		int pad = max(2, gHUD.m_iFontHeight / 6);
+		int digitWidth = gHUD.GetSpriteRect(gHUD.m_HUD_number_0).right - gHUD.GetSpriteRect(gHUD.m_HUD_number_0).left;
+		int iconWidth = m_hEmpty[m_enArmorType].rect.right - m_hEmpty[m_enArmorType].rect.left;
+		int right = x + iconWidth + 3 * digitWidth + pad;
+
+		DrawUtils::DrawCSHudBackdrop(x - pad, y - pad, right - (x - pad), gHUD.m_iFontHeight + pad * 2);
+	}
 
 	// make sure we have the right sprite handles
 	SPR_Set( m_hFull[m_enArmorType].spr, r, g, b );

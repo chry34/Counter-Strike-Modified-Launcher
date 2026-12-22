@@ -184,6 +184,26 @@ public:
 		FillRGBABlend(x, y + tall - 1, wide - 1, 1, r, g, b, a);
 	}
 
+	// Counter-Strike Source style translucent backdrop with small rounded corners.
+	static inline void DrawCSHudBackdrop(int x, int y, int wide, int tall)
+	{
+		// Radius-5 rounded corners drawn as thin strips. 97 is roughly 38% opacity.
+		static const int inset[5] = { 5, 2, 1, 0, 0 };
+		const int corner = 5;
+
+		if (wide <= corner * 2 || tall <= corner * 2)
+			return;
+
+		// Draw the backdrop first so HUD text/sprites stay on top of it.
+		FillRGBABlend(x, y + corner, wide, tall - corner * 2, 0, 0, 0, 97);
+
+		for (int row = 0; row < corner; row++)
+		{
+			FillRGBABlend(x + inset[row], y + row, wide - inset[row] * 2, 1, 0, 0, 0, 97);
+			FillRGBABlend(x + inset[row], y + tall - 1 - row, wide - inset[row] * 2, 1, 0, 0, 0, 97);
+		}
+	}
+
 	static void Draw2DQuad( float x1, float y1, float x2, float y2 );
 	static void Draw2DQuadScaled(float x1, float y1, float x2, float y2) { return Draw2DQuad(x1 * gHUD.m_flScale, y1 * gHUD.m_flScale, x2 * gHUD.m_flScale, y2 * gHUD.m_flScale); }
 };
