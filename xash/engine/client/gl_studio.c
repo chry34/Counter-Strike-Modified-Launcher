@@ -92,8 +92,6 @@ convar_t			*cl_himodels;
 
 // cl_showlegs: only draw the lower part of the local player model
 static qboolean		g_cutLocalUpperBody; // cl_showlegs: drop upper body above the waist
-static convar_t		*cl_showlegs_height; // cut height in model units above the feet
-convar_t		*cl_showlegs_debug;
 static byte		*g_pvertbone;
 
 cvar_t			r_shadows = { "r_shadows", "0", 0, 0 };	// dead cvar. especially disabled
@@ -164,8 +162,6 @@ void R_StudioInit( void )
 	r_studio_lighting = Cvar_Get( "r_studio_lighting", "1", CVAR_ARCHIVE, "studio lighting models ( 0 - normal, 1 - extended, 2 - experimental )" );
 	r_studio_sort_textures = Cvar_Get( "r_studio_sort_textures", "0", CVAR_ARCHIVE, "sort additive and normal textures for right drawing" );
 	r_studio_drawelements = Cvar_Get( "r_studio_drawelements", "1", CVAR_ARCHIVE, "Use glDrawElements for studio render" );
-	cl_showlegs_height = Cvar_Get( "cl_showlegs_height", "45", CVAR_ARCHIVE, "cl_showlegs cut height above the feet (chest invisible, tummy visible)" );
-	cl_showlegs_debug = Cvar_Get( "cl_showlegs_debug", "0", 0, "log cl_showlegs vertex height range" );
 	// NOTE: some mods with custom studiomodel renderer may cause error when menu trying draw player model out of the loaded game
 	r_customdraw_playermodel = Cvar_Get( "r_customdraw_playermodel", "0", CVAR_ARCHIVE, "allow to drawing playermodel in menu with client renderer" );
 
@@ -2017,19 +2013,6 @@ static void R_StudioDrawPoints_legacy( void )
 	for( i = 0; i < m_pSubModel->numverts; i++ )
 		Matrix3x4_VectorTransform( g_bonestransform[pvertbone[i]], pstudioverts[i], g_xformverts[i] );
 
-	if( g_cutLocalUpperBody && cl_showlegs_debug && cl_showlegs_debug->integer )
-	{
-		float minz = 99999.0f, maxz = -99999.0f;
-		for( i = 0; i < m_pSubModel->numverts; i++ )
-		{
-			float h = g_xformverts[i][2] - RI.currententity->origin[2];
-			if( h < minz ) minz = h;
-			if( h > maxz ) maxz = h;
-		}
-		MsgDev( D_INFO, "cl_showlegs: model=%s localZ=[%.1f..%.1f] feetZ=%.1f cut=%.1f\n",
-			RI.currentmodel->name, minz, maxz, RI.currententity->origin[2],
-			cl_showlegs_height ? cl_showlegs_height->value : 45.0f );
-	}
 
 
 	if( g_nForceFaceFlags & STUDIO_NF_CHROME )
@@ -2159,9 +2142,7 @@ static void R_StudioDrawPoints_legacy( void )
 				for( n = 0; n < i; n++, p += 4 )
 				{
 					int v = p[0];
-					if( v >= 0 && v < m_pSubModel->numverts &&
-						(R_BoneIsHeadOrArm( g_pvertbone[v] ) ||
-						 (g_xformverts[v][2] - RI.currententity->origin[2]) > (cl_showlegs_height ? cl_showlegs_height->value : 45.0f)) )
+					if( v >= 0 && v < m_pSubModel->numverts && R_BoneIsHeadOrArm( g_pvertbone[v] ) )
 						break;
 				}
 				if( n < i )
@@ -2301,9 +2282,7 @@ static void R_StudioDrawMesh( short *ptricmds, float s, float t, float a, float 
 			for( n = 0; n < i; n++, p += 4 )
 			{
 				int v = p[0];
-				if( v >= 0 && v < m_pSubModel->numverts &&
-					(R_BoneIsHeadOrArm( g_pvertbone[v] ) ||
-					 (g_xformverts[v][2] - RI.currententity->origin[2]) > (cl_showlegs_height ? cl_showlegs_height->value : 45.0f)) )
+				if( v >= 0 && v < m_pSubModel->numverts && R_BoneIsHeadOrArm( g_pvertbone[v] ) )
 					break;
 			}
 			if( n < i )
@@ -2597,19 +2576,6 @@ static void GAME_EXPORT R_StudioDrawPoints( void )
 	for( i = 0; i < m_pSubModel->numverts; i++ )
 		Matrix3x4_VectorTransform( g_bonestransform[pvertbone[i]], pstudioverts[i], g_xformverts[i] );
 
-	if( g_cutLocalUpperBody && cl_showlegs_debug && cl_showlegs_debug->integer )
-	{
-		float minz = 99999.0f, maxz = -99999.0f;
-		for( i = 0; i < m_pSubModel->numverts; i++ )
-		{
-			float h = g_xformverts[i][2] - RI.currententity->origin[2];
-			if( h < minz ) minz = h;
-			if( h > maxz ) maxz = h;
-		}
-		MsgDev( D_INFO, "cl_showlegs: model=%s localZ=[%.1f..%.1f] feetZ=%.1f cut=%.1f\n",
-			RI.currentmodel->name, minz, maxz, RI.currententity->origin[2],
-			cl_showlegs_height ? cl_showlegs_height->value : 45.0f );
-	}
 
 
 	if( g_nForceFaceFlags & STUDIO_NF_CHROME )
