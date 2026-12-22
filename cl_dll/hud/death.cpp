@@ -180,6 +180,19 @@ int CHudDeathNotice :: Draw( float flTime )
 				x = gap + DrawUtils::DrawConsoleString( x, y, rgDeathNoticeList[i].szKiller );
 			}
 
+			// Assist sits right next to the killer: "Killer +Assist weapon Victim"
+			if ( assistW > 0 )
+			{
+				DrawUtils::SetConsoleTextColor( 255.0f, 255.0f, 255.0f );
+				x = YRES(3) + DrawUtils::DrawConsoleString( x, y, "+" );
+
+				if ( rgDeathNoticeList[i].AssistColor )
+					DrawUtils::SetConsoleTextColor( rgDeathNoticeList[i].AssistColor[0], rgDeathNoticeList[i].AssistColor[1], rgDeathNoticeList[i].AssistColor[2] );
+				else
+					DrawUtils::SetConsoleTextColor( 255.0f, 255.0f, 255.0f );
+				x = DrawUtils::DrawConsoleString( x, y, rgDeathNoticeList[i].szAssist ) + gap;
+			}
+
 			r = 255;  g = 80; b = 0;
 			if ( rgDeathNoticeList[i].bTeamKill )
 			{
@@ -212,17 +225,6 @@ int CHudDeathNotice :: Draw( float flTime )
 				x = DrawUtils::DrawConsoleString( x, y, rgDeathNoticeList[i].szVictim );
 			}
 
-			if ( assistW > 0 )
-			{
-				DrawUtils::SetConsoleTextColor( 255.0f, 255.0f, 255.0f );
-				x = YRES(3) + DrawUtils::DrawConsoleString( x, y, "+" );
-
-				if ( rgDeathNoticeList[i].AssistColor )
-					DrawUtils::SetConsoleTextColor( rgDeathNoticeList[i].AssistColor[0], rgDeathNoticeList[i].AssistColor[1], rgDeathNoticeList[i].AssistColor[2] );
-				else
-					DrawUtils::SetConsoleTextColor( 255.0f, 255.0f, 255.0f );
-				x = DrawUtils::DrawConsoleString( x, y, rgDeathNoticeList[i].szAssist );
-			}
 		}
 	}
 

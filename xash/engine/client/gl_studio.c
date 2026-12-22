@@ -91,8 +91,6 @@ convar_t			*r_customdraw_playermodel;
 convar_t			*cl_himodels;
 
 // cl_showlegs: only draw the lower part of the local player model
-static qboolean		g_clipLocalLegs;
-static const float	g_legsClipHeight = 32.0f;
 static qboolean		g_cutLocalHeadArms; // cl_showlegs: drop head and both arms
 static byte		*g_pvertbone;
 
@@ -1972,29 +1970,6 @@ static qboolean R_BoneIsHeadOrArm( int bone )
 		Q_stristr( name, "Elbow" );
 }
 
-// Returns true when the mesh has at least one vertex below the leg clip height.
-// Used instead of GL clip planes because mobile GLES often ignores them.
-static qboolean R_MeshHasLegs( short *ptricmds )
-{
-	short *p = ptricmds;
-	int i;
-
-	while(( i = *p++ ) != 0 )
-	{
-		int count = i < 0 ? -i : i;
-
-		for( ; count > 0; count--, p += 4 )
-		{
-			int v = p[0]; // vertex index is the first short of each triangle command
-
-			if( v >= 0 && v < m_pSubModel->numverts && g_xformverts[v][2] <= g_legsClipHeight )
-				return true;
-		}
-	}
-
-	return false;
-}
-
 static void R_StudioDrawPoints_legacy( void )
 {
 	int		i, j, m_skinnum;
@@ -2038,17 +2013,6 @@ static void R_StudioDrawPoints_legacy( void )
 	for( i = 0; i < m_pSubModel->numverts; i++ )
 		Matrix3x4_VectorTransform( g_bonestransform[pvertbone[i]], pstudioverts[i], g_xformverts[i] );
 
-	if( g_clipLocalLegs && cl_showlegs_debug && cl_showlegs_debug->integer )
-	{
-		float minz = 99999.0f, maxz = -99999.0f;
-		for( i = 0; i < m_pSubModel->numverts; i++ )
-		{
-			if( g_xformverts[i][2] < minz ) minz = g_xformverts[i][2];
-			if( g_xformverts[i][2] > maxz ) maxz = g_xformverts[i][2];
-		}
-		MsgDev( D_INFO, "cl_showlegs: model=%s verts=%d vertZ=[%.1f..%.1f] clip=%.1f\n",
-			RI.currentmodel->name, m_pSubModel->numverts, minz, maxz, g_legsClipHeight );
-	}
 
 	if( g_nForceFaceFlags & STUDIO_NF_CHROME )
 	{
@@ -2089,9 +2053,6 @@ static void R_StudioDrawPoints_legacy( void )
 
 		pmesh = g_sortedMeshes[j].mesh;
 		ptricmds = (short *)((byte *)m_pStudioHeader + pmesh->triindex);
-
-		if( g_clipLocalLegs && !R_MeshHasLegs( ptricmds ))
-			continue; // upper body mesh
 
 		g_nFaceFlags = ptexture[pskinref[pmesh->skinref]].flags;
 		s = 1.0f / (float)ptexture[pskinref[pmesh->skinref]].width;
@@ -2485,9 +2446,6 @@ static void R_StudioDrawMeshes( mstudiotexture_t *ptexture, short *pskinref, flo
 		pmesh = g_sortedMeshes[j].mesh;
 		ptricmds = (short *)((byte *)m_pStudioHeader + pmesh->triindex);
 
-		if( g_clipLocalLegs && !R_MeshHasLegs( ptricmds ))
-			continue; // upper body mesh
-
 		g_nFaceFlags = ptexture[pskinref[pmesh->skinref]].flags;
 		s = 1.0f / (float)ptexture[pskinref[pmesh->skinref]].width;
 		t = 1.0f / (float)ptexture[pskinref[pmesh->skinref]].height;
@@ -2617,17 +2575,6 @@ static void GAME_EXPORT R_StudioDrawPoints( void )
 	for( i = 0; i < m_pSubModel->numverts; i++ )
 		Matrix3x4_VectorTransform( g_bonestransform[pvertbone[i]], pstudioverts[i], g_xformverts[i] );
 
-	if( g_clipLocalLegs && cl_showlegs_debug && cl_showlegs_debug->integer )
-	{
-		float minz = 99999.0f, maxz = -99999.0f;
-		for( i = 0; i < m_pSubModel->numverts; i++ )
-		{
-			if( g_xformverts[i][2] < minz ) minz = g_xformverts[i][2];
-			if( g_xformverts[i][2] > maxz ) maxz = g_xformverts[i][2];
-		}
-		MsgDev( D_INFO, "cl_showlegs: model=%s verts=%d vertZ=[%.1f..%.1f] clip=%.1f\n",
-			RI.currentmodel->name, m_pSubModel->numverts, minz, maxz, g_legsClipHeight );
-	}
 
 	if( g_nForceFaceFlags & STUDIO_NF_CHROME )
 	{
@@ -3764,17 +3711,6 @@ void R_DrawStudioModelInternal( cl_entity_t *e, qboolean follow_entity )
 	// cl_showlegs: clip away everything above the legs of the local player.
 	// The client studio renderer also pulls the model back so we see the
 	// outside of the legs instead of the inside of the player model.
-	qboolean clipLegs = false;
-	GLdouble legclip[4] = { 0.0, 0.0, -1.0, g_legsClipHeight };
-	if( cl_showlegs && cl_showlegs->integer && RP_NORMALPASS() && !cl.thirdperson &&
-		e->player && e == CL_GetLocalPlayer() )
-	{
-		legclip[3] = e->origin[2] + g_legsClipHeight; // keep only geometry below waist height
-		pglClipPlane( GL_CLIP_PLANE0, legclip );
-		pglEnable( GL_CLIP_PLANE0 );
-		clipLegs = true;
-	}
-	g_clipLocalLegs = clipLegs;
 	g_cutLocalHeadArms = (cl_showlegs && cl_showlegs->integer && RP_NORMALPASS() && !cl.thirdperson &&
 		e->player && e != &clgame.viewent && e->index == (cl.playernum + 1));
 
@@ -3793,9 +3729,6 @@ void R_DrawStudioModelInternal( cl_entity_t *e, qboolean follow_entity )
 		else result = pStudioDraw->StudioDrawModel( flags );
 	}
 
-	if( clipLegs )
-		pglDisable( GL_CLIP_PLANE0 );
-	g_clipLocalLegs = false;
 	g_cutLocalHeadArms = false;
 
 	// old frame must be restored
