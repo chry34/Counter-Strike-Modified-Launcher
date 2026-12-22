@@ -41,9 +41,11 @@ static void CsldrAngleLerp(const vec3_t &a, const vec3_t &b, float t, vec3_t &ds
 	}
 }
 
+#define CSLDR_MAX_CAMERA_ANGLE 30.0f
+
 void CSLDR_CameraInit(void)
 {
-	camera_movement_scale = CVAR_CREATE("camera_movement_scale", "1", FCVAR_ARCHIVE);
+	camera_movement_scale = CVAR_CREATE("camera_movement_scale", "0.5", FCVAR_ARCHIVE);
 	camera_movement_interp = CVAR_CREATE("camera_movement_interp", "0", FCVAR_ARCHIVE);
 }
 
@@ -138,7 +140,8 @@ static void CameraCalcMovement(cl_entity_t *vm, vec3_t &angles)
 		return;
 
 	studiohdr_t *hdr = (studiohdr_t *)model->cache.data;
-	if (!hdr || hdr->numseq <= 0 || hdr->numattachments <= 0)
+	if (!hdr || hdr->numseq <= 0 || hdr->numattachments <= 0 ||
+		!hdr->attachmentindex || !hdr->boneindex || !hdr->seqindex)
 		return;
 
 	int bone_index = GetCameraBone(hdr);
@@ -150,7 +153,7 @@ static void CameraCalcMovement(cl_entity_t *vm, vec3_t &angles)
 		sequence = 0;
 
 	mstudioseqdesc_t *seqdesc = (mstudioseqdesc_t *)((byte *)hdr + hdr->seqindex) + sequence;
-	if (seqdesc->numframes <= 0)
+	if (seqdesc->numframes <= 0 || seqdesc->fps <= 0)
 		return;
 
 	mstudioanim_t *animBase = GetAnim(hdr, model, seqdesc);
@@ -195,6 +198,9 @@ static void CameraCalcMovement(cl_entity_t *vm, vec3_t &angles)
 
 void CSLDR_CameraApplyMovement(ref_params_t *pparams)
 {
+	if (!pparams || pparams->spectator || g_iUser1)
+		return;
+
 	static studiohdr_t *last_hdr = NULL;
 	static vec3_t prevMove(0, 0, 0), curMove(0, 0, 0);
 	static float lerpTime = 0.0f;
@@ -244,8 +250,16 @@ void CSLDR_CameraApplyMovement(ref_params_t *pparams)
 		lerpTime = 0.0f;
 	}
 
-	float scale = camera_movement_scale->value;
-	pparams->viewangles[0] += curMove[0] * scale;
-	pparams->viewangles[1] += curMove[1] * scale;
-	pparams->viewangles[2] += curMove[2] * scale;
+	float scale = camera_movement_scale ? camera_movement_scale->value : 0.0f;
+
+	for (int i = 0; i < 3; i++)
+	{
+		float angle = curMove[i];
+		if (angle > CSLDR_MAX_CAMERA_ANGLE)
+			angle = CSLDR_MAX_CAMERA_ANGLE;
+		else if (angle < -CSLDR_MAX_CAMERA_ANGLE)
+			angle = -CSLDR_MAX_CAMERA_ANGLE;
+
+		pparams->viewangles[i] += angle * scale;
+	}
 }
