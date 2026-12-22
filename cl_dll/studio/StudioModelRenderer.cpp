@@ -416,6 +416,16 @@ void CStudioModelRenderer::StudioSetUpTransform(int trivial_accept)
 		VectorCopy(m_pCurrentEntity->angles, angles);
 	}
 
+	// cl_showlegs: pull the local player model back so the camera sits outside
+	// of it. The engine clips everything above the legs, leaving only the legs
+	// visible when looking down.
+if (CVAR_GET_FLOAT("cl_showlegs") && m_pCurrentEntity == gEngfuncs.GetLocalPlayer())
+	{
+		float yaw = angles[YAW] * (3.14159265f / 180.0f);
+		modelpos[0] -= cos(yaw) * 18.0f;
+		modelpos[1] -= sin(yaw) * 18.0f;
+	}
+
 	angles[PITCH] = -angles[PITCH];
 	AngleMatrix(angles, (*m_protationmatrix));
 
@@ -1265,7 +1275,11 @@ int CStudioModelRenderer::StudioDrawPlayer(int flags, entity_state_t *pplayer)
 		StudioRenderModel(dir);
 		m_pPlayerInfo = NULL;
 
-		if (pplayer->weaponmodel)
+		// cl_showlegs: skip the p_* weapon attached to the local player model.
+		// The legs/torso are drawn above; only the floating weapon is skipped.
+		cvar_t *pShowLegs = IEngineStudio.GetCvar("cl_showlegs");
+		if (pplayer->weaponmodel &&
+			!(pShowLegs && pShowLegs->value && m_pCurrentEntity == gEngfuncs.GetLocalPlayer()))
 		{
 			cl_entity_t saveent = *m_pCurrentEntity;
 			model_t *pweaponmodel = IEngineStudio.GetModelByIndex(pplayer->weaponmodel);

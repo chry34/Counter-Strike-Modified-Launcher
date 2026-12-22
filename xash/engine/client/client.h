@@ -555,6 +555,7 @@ extern menu_static_t	menu;
 extern convar_t *r_oldparticles;
 extern convar_t	*cl_predict;
 extern convar_t	*cl_showlegs; // draw own legs in first person
+extern convar_t	*cl_showlegs_debug;
 extern convar_t	*cl_showfps;
 extern convar_t *cl_showpos;
 extern convar_t	*cl_envshot_size;

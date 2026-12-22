@@ -44,6 +44,7 @@ convar_t	*rcon_address;
 convar_t	*cl_timeout;
 convar_t	*cl_predict;
 convar_t	*cl_showlegs;
+convar_t	*cl_showlegs_debug;
 convar_t	*cl_showfps;
 convar_t	*cl_showpos;
 convar_t	*cl_nodelta;
@@ -2100,6 +2101,7 @@ void CL_InitLocal( void )
 	// register our variables
 	cl_predict = Cvar_Get( "cl_predict", "1", CVAR_READ_ONLY, "enable client movement prediction" );
 	cl_showlegs = Cvar_Get( "cl_showlegs", "0", CVAR_ARCHIVE, "show your own legs from the player model in first person" );
+	cl_showlegs_debug = Cvar_Get( "cl_showlegs_debug", "0", 0, "log legs rendering diagnostics to engine.log" );
 	cl_crosshair = Cvar_Get( "crosshair", "1", CVAR_ARCHIVE, "show weapon chrosshair" );
 	cl_nodelta = Cvar_Get ("cl_nodelta", "0", 0, "disable delta-compression for usercommands" );
 	cl_idealpitchscale = Cvar_Get( "cl_idealpitchscale", "0.8", 0, "how much to look up/down slopes and stairs when not using freelook" );

@@ -981,7 +981,12 @@ int CGameStudioModelRenderer::_StudioDrawPlayer(int flags, entity_state_t *pplay
 		StudioRenderModel(dir);
 		m_pPlayerInfo = NULL;
 
-		if (pplayer->weaponmodel)
+		// cl_showlegs: skip the p_* weapon model attached to the local
+		// player. The legs/torso were already drawn above.
+		bool hideWeapon = CVAR_GET_FLOAT("cl_showlegs") &&
+			IEngineStudio.GetCurrentEntity() == gEngfuncs.GetLocalPlayer();
+
+		if (pplayer->weaponmodel && !hideWeapon)
 		{
 			studiohdr_t *saveheader = m_pStudioHeader;
 			cl_entity_t saveent = *m_pCurrentEntity;
