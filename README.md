@@ -3,7 +3,7 @@ An open-source Counter Strike 1.6 Launcher that includes features that the game 
 
 ## Features
 - arm64-v8a and Android 16+ Support
-- CS2 Legs via `cl_showlegs (0/1)` (EXPERIMENTAL)
+- CS2 Legs via `cl_showlegs (0/1)`
 - CS:S Hud via `cl_csshud (0/1)`
 - Assist and No scope in killfeed (EXPERIMENTAL)
 - Round and Square Radar via `cl_newradar_circle (0/1)`
