@@ -55,16 +55,48 @@ struct DeathNoticeItem
 	int iAssist;
 	char szAssist[MAX_PLAYER_NAME_LENGTH*2];
 	float *AssistColor;
+
+	// Visual state for the animated killfeed.  flRowY is kept between frames
+	// so rows can glide to their new position when an older row expires.
+	float flSpawnTime;
+	float flRowY;
+	float flLastAnimTime;
 };
 
 #define MAX_DEATHNOTICES	4
 static int DEATHNOTICE_DISPLAY_TIME = 6;
 static int KILLEFFECT_DISPLAY_TIME = 4;
 static int KILLICON_DISPLAY_TIME = 1;
+#define KILLFEED_FADE_IN_TIME	0.18f
+#define KILLFEED_FADE_OUT_TIME	0.45f
+#define KILLFEED_SLIDE_TIME	0.20f
 
 #define DEATHNOTICE_TOP		32
 
 DeathNoticeItem rgDeathNoticeList[ MAX_DEATHNOTICES + 1 ];
+
+static float KillfeedClamp01( float value )
+{
+	if ( value < 0.0f )
+		return 0.0f;
+	if ( value > 1.0f )
+		return 1.0f;
+	return value;
+}
+
+static float KillfeedEaseOut( float value )
+{
+	value = KillfeedClamp01( value );
+	return 1.0f - (1.0f - value) * (1.0f - value);
+}
+
+static void KillfeedSetTextColor( float *colorValue, float alpha )
+{
+	if ( colorValue )
+		DrawUtils::SetConsoleTextColor( colorValue[0] * alpha, colorValue[1] * alpha, colorValue[2] * alpha );
+	else
+		DrawUtils::SetConsoleTextColor( 255.0f * alpha, 255.0f * alpha, 255.0f * alpha );
+}
 
 int CHudDeathNotice :: Init( void )
 {
@@ -136,12 +168,18 @@ int CHudDeathNotice :: Draw( float flTime )
 		rgDeathNoticeList[i].flDisplayTime = min( rgDeathNoticeList[i].flDisplayTime, flTime + DEATHNOTICE_DISPLAY_TIME );
 
 		// CSGO-style killfeed: a translucent panel per row, with a red outline
-		// when the local player got the kill.
+		// when the local player got the kill.  Rows fade in/out and animate
+		// toward their target slot instead of jumping when the list changes.
 		{
 			int rowH = YRES(18);
 			int rowStep = YRES(20);
 			int gap = YRES(4);
 			static const char szNoScope[] = "NOSCOPE";
+			float age = flTime - rgDeathNoticeList[i].flSpawnTime;
+			float fade = KillfeedClamp01( age / KILLFEED_FADE_IN_TIME );
+			float timeLeft = rgDeathNoticeList[i].flDisplayTime - flTime;
+			if ( timeLeft < KILLFEED_FADE_OUT_TIME )
+				fade *= KillfeedClamp01( timeLeft / KILLFEED_FADE_OUT_TIME );
 
 			int id = (rgDeathNoticeList[i].iId == -1) ? m_HUD_d_skull : rgDeathNoticeList[i].iId;
 			int weaponW = gHUD.GetSpriteRect(id).right - gHUD.GetSpriteRect(id).left;
@@ -161,35 +199,43 @@ int CHudDeathNotice :: Draw( float flTime )
 			else
 				y = ScreenHeight / 5 + 2 + (rowStep * i);
 
-			FillRGBABlend( left, y - YRES(2), right - left, rowH, 10, 10, 10, 145 );
+			// Newly-created entries enter from just below the feed. Existing
+			// entries retain their current position and smoothly follow rows
+			// that move up after an entry is removed.
+			if ( rgDeathNoticeList[i].flRowY == 0.0f )
+				rgDeathNoticeList[i].flRowY = (float)y;
+			float animDelta = flTime - rgDeathNoticeList[i].flLastAnimTime;
+			if ( animDelta <= 0.0f || animDelta > 0.25f )
+				animDelta = 0.016f;
+			rgDeathNoticeList[i].flLastAnimTime = flTime;
+			float move = KillfeedClamp01( animDelta / KILLFEED_SLIDE_TIME );
+			rgDeathNoticeList[i].flRowY += ( y - rgDeathNoticeList[i].flRowY ) * KillfeedEaseOut( move );
+			y = (int)rgDeathNoticeList[i].flRowY;
+
+			FillRGBABlend( left, y - YRES(2), right - left, rowH, 10, 10, 10, (int)(145.0f * fade) );
 
 			if (rgDeathNoticeList[i].DrawBg == DB_KILL)
-				DrawUtils::DrawOutlinedRect( left, y - YRES(2), right - left, rowH, 240, 60, 60, 255 );
+				DrawUtils::DrawOutlinedRect( left, y - YRES(2), right - left, rowH, 240, 60, 60, (int)(255.0f * fade) );
 			else if (rgDeathNoticeList[i].DrawBg == DB_DEATH)
-				DrawUtils::DrawOutlinedRect( left, y - YRES(2), right - left, rowH, 130, 130, 130, 140 );
+				DrawUtils::DrawOutlinedRect( left, y - YRES(2), right - left, rowH, 130, 130, 130, (int)(140.0f * fade) );
 			else
-				DrawUtils::DrawOutlinedRect( left, y - YRES(2), right - left, rowH, 90, 90, 90, 100 );
+				DrawUtils::DrawOutlinedRect( left, y - YRES(2), right - left, rowH, 90, 90, 90, (int)(100.0f * fade) );
 
 			x = left + gap;
 
 			if ( !rgDeathNoticeList[i].bSuicide )
 			{
-				if ( rgDeathNoticeList[i].KillerColor )
-					DrawUtils::SetConsoleTextColor( rgDeathNoticeList[i].KillerColor[0], rgDeathNoticeList[i].KillerColor[1], rgDeathNoticeList[i].KillerColor[2] );
-
+				KillfeedSetTextColor( rgDeathNoticeList[i].KillerColor, fade );
 				x = gap + DrawUtils::DrawConsoleString( x, y, rgDeathNoticeList[i].szKiller );
 			}
 
 			// Assist sits right next to the killer: "Killer +Assist weapon Victim"
 			if ( assistW > 0 )
 			{
-				DrawUtils::SetConsoleTextColor( 255.0f, 255.0f, 255.0f );
+				DrawUtils::SetConsoleTextColor( 255.0f * fade, 255.0f * fade, 255.0f * fade );
 				x = YRES(3) + DrawUtils::DrawConsoleString( x, y, "+" );
 
-				if ( rgDeathNoticeList[i].AssistColor )
-					DrawUtils::SetConsoleTextColor( rgDeathNoticeList[i].AssistColor[0], rgDeathNoticeList[i].AssistColor[1], rgDeathNoticeList[i].AssistColor[2] );
-				else
-					DrawUtils::SetConsoleTextColor( 255.0f, 255.0f, 255.0f );
+				KillfeedSetTextColor( rgDeathNoticeList[i].AssistColor, fade );
 				x = DrawUtils::DrawConsoleString( x, y, rgDeathNoticeList[i].szAssist ) + gap;
 			}
 
@@ -200,28 +246,27 @@ int CHudDeathNotice :: Draw( float flTime )
 			}
 
 			// Draw death weapon
-			SPR_Set( gHUD.GetSprite(id), r, g, b );
+			SPR_Set( gHUD.GetSprite(id), (int)(r * fade), (int)(g * fade), (int)(b * fade) );
 			SPR_DrawAdditive( 0, x, y, &gHUD.GetSpriteRect(id) );
 			x += weaponW;
 
 			if( rgDeathNoticeList[i].iHeadShotId )
 			{
-				SPR_Set( gHUD.GetSprite(m_HUD_d_headshot), r, g, b );
+				SPR_Set( gHUD.GetSprite(m_HUD_d_headshot), (int)(r * fade), (int)(g * fade), (int)(b * fade) );
 				SPR_DrawAdditive( 0, x, y, &gHUD.GetSpriteRect(m_HUD_d_headshot) );
 				x += headW;
 			}
 
 			if ( rgDeathNoticeList[i].bNoScope )
 			{
-				DrawUtils::SetConsoleTextColor( 255.0f, 190.0f, 70.0f );
+				DrawUtils::SetConsoleTextColor( 255.0f * fade, 190.0f * fade, 70.0f * fade );
 				x = gap + DrawUtils::DrawConsoleString( x, y, szNoScope );
 			}
 
 			// Draw victims name (if it was a player that was killed)
 			if (!rgDeathNoticeList[i].bNonPlayerKill)
 			{
-				if ( rgDeathNoticeList[i].VictimColor )
-					DrawUtils::SetConsoleTextColor( rgDeathNoticeList[i].VictimColor[0], rgDeathNoticeList[i].VictimColor[1], rgDeathNoticeList[i].VictimColor[2] );
+				KillfeedSetTextColor( rgDeathNoticeList[i].VictimColor, fade );
 				x = DrawUtils::DrawConsoleString( x, y, rgDeathNoticeList[i].szVictim );
 			}
 
@@ -588,6 +633,11 @@ int CHudDeathNotice :: MsgFunc_DeathMsg( const char *pszName, int iSize, void *p
 	rgDeathNoticeList[i].iId = spr;
 
 	rgDeathNoticeList[i].flDisplayTime = gHUD.m_flTime + hud_deathnotice_time->value;
+	rgDeathNoticeList[i].flSpawnTime = gHUD.m_flTime;
+	rgDeathNoticeList[i].flLastAnimTime = gHUD.m_flTime;
+	// Start below the visible feed. Draw() will ease this into the bottom
+	// slot, while older entries glide upward when the list shifts.
+	rgDeathNoticeList[i].flRowY = (float)(ScreenHeight + YRES(20));
 
 
 	if (victim == idx)
