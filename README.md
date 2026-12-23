@@ -10,7 +10,7 @@ An open-source Counter Strike 1.6 Launcher that includes features that the game 
 - Bullet Tracers
 - Countdown tick sound from `misc/tick.wav`
 - Transparent Pause Menu
-- Ported [CSLDR](https://github.com/mikkokko/csldr) Features (Partially)
+- Ported [CSLDR](https://github.com/mikkokko/csldr) Features 
 - Animated Killfeed (1.0.0 Release)
 
 ## Note
